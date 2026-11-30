@@ -1036,6 +1036,23 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `show passwords by default is on until the user turns it off`() = runTest {
+        fakeAuthDiskSource.userState = null
+        assertTrue(settingsRepository.showPasswordsByDefault)
+
+        fakeAuthDiskSource.userState = MOCK_USER_STATE
+        assertTrue(settingsRepository.showPasswordsByDefault)
+        settingsRepository.getShowPasswordsByDefaultFlow().test {
+            assertEquals(true, awaitItem())
+            settingsRepository.storeShowPasswordsByDefault(value = false)
+            assertEquals(false, awaitItem())
+            assertFalse(settingsRepository.showPasswordsByDefault)
+            settingsRepository.storeShowPasswordsByDefault(value = true)
+            assertEquals(true, awaitItem())
+        }
+    }
+
+    @Test
     fun `dismissPremiumUpgradeBanner should properly update SettingsDiskSource`() {
         fakeAuthDiskSource.userState = MOCK_USER_STATE
         settingsRepository.dismissPremiumUpgradeBanner()

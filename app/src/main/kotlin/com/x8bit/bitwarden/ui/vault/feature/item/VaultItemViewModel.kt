@@ -116,6 +116,12 @@ class VaultItemViewModel @AssistedInject constructor(
     ),
 ) {
     /**
+     * Whether secrets on this screen start in plain text. The vault setting defaults to on.
+     */
+    val showPasswordsByDefault: Boolean
+        get() = settingsRepository.showPasswordsByDefault
+
+    /**
      * Factory for creating a [VaultItemViewModel] for a specific
      * [VaultUnlockedGraph.VaultItemRoute].
      */
@@ -1655,6 +1661,7 @@ class VaultItemViewModel @AssistedInject constructor(
             relatedLocations = this.data?.relatedLocations.orEmpty().toImmutableList(),
             hasOrganizations = this.data?.hasOrganizations == true,
             isInAppUpgradeAvailable = premiumStateManager.isInAppUpgradeAvailable(),
+            passwordsVisible = settingsRepository.showPasswordsByDefault,
         )
         ?: VaultItemState.ViewState.Error(message = errorText)
 

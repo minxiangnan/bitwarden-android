@@ -24,6 +24,7 @@ import com.bitwarden.ui.platform.components.icon.model.IconData
 import com.bitwarden.ui.platform.components.model.CardStyle
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
+import com.x8bit.bitwarden.ui.platform.composition.LocalShowPasswordsByDefault
 import com.x8bit.bitwarden.ui.vault.generic.rememberCopyGenericPassword
 import com.x8bit.bitwarden.ui.vault.feature.item.component.itemHeader
 import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemAttachments
@@ -45,7 +46,8 @@ fun VaultItemSecureNoteContent(
     modifier: Modifier = Modifier,
 ) {
     var isExpanded by rememberSaveable { mutableStateOf(value = false) }
-    var showSecret by rememberSaveable { mutableStateOf(value = false) }
+    val showByDefault = LocalShowPasswordsByDefault.current
+    var showSecret by rememberSaveable { mutableStateOf(showByDefault) }
     val copySecret = rememberCopyGenericPassword()
     val locked = commonState.requiresReprompt && !secretUnlocked
     LaunchedEffect(secretUnlocked) {

@@ -12,6 +12,7 @@ import com.bitwarden.ui.util.asText
 import com.x8bit.bitwarden.data.platform.manager.FirstTimeActionManager
 import com.x8bit.bitwarden.data.platform.manager.PolicyManager
 import com.x8bit.bitwarden.data.platform.manager.model.FirstTimeState
+import com.x8bit.bitwarden.data.platform.repository.SettingsRepository
 import com.x8bit.bitwarden.ui.platform.model.SnackbarRelay
 import io.mockk.every
 import io.mockk.just
@@ -42,6 +43,12 @@ class VaultSettingsViewModelTest : BaseViewModelTest() {
         every { getActivePoliciesFlow(any()) } returns mutablePoliciesFlow
     }
 
+    private val showPasswordsFlow = MutableStateFlow(true)
+    private val settingsRepository = mockk<SettingsRepository> {
+        every { showPasswordsByDefault } returns true
+        every { getShowPasswordsByDefaultFlow() } returns showPasswordsFlow
+        every { storeShowPasswordsByDefault(value = any()) } just runs
+    }
     private val mutableSnackbarSharedFlow = bufferedMutableSharedFlow<BitwardenSnackbarData>()
     private val snackbarRelayManager = mockk<SnackbarRelayManager<SnackbarRelay>> {
         every {
@@ -219,11 +226,19 @@ class VaultSettingsViewModelTest : BaseViewModelTest() {
             }
         }
 
+    @Test
+    fun `ShowPasswordsChange stores the vault setting`() {
+        val viewModel = createViewModel()
+        viewModel.trySendAction(VaultSettingsAction.ShowPasswordsChange(show = false))
+        verify { settingsRepository.storeShowPasswordsByDefault(value = false) }
+    }
+
     private fun createViewModel(): VaultSettingsViewModel = VaultSettingsViewModel(
         buildInfoManager = buildInfoManager,
         firstTimeActionManager = firstTimeActionManager,
         snackbarRelayManager = snackbarRelayManager,
         policyManager = policyManager,
+        settingsRepository = settingsRepository,
     )
 }
 

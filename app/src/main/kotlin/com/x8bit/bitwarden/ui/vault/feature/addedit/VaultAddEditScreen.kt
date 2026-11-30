@@ -20,6 +20,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,6 +85,7 @@ import com.x8bit.bitwarden.ui.platform.components.dialog.BitwardenOverwriteCrede
 import com.x8bit.bitwarden.ui.platform.components.dialog.BitwardenPinDialog
 import com.x8bit.bitwarden.ui.platform.composition.LocalCredentialProviderCompletionManager
 import com.x8bit.bitwarden.ui.platform.composition.LocalPermissionsManager
+import com.x8bit.bitwarden.ui.platform.composition.LocalShowPasswordsByDefault
 import com.x8bit.bitwarden.ui.platform.feature.settings.accountsecurity.PinInputDialog
 import com.x8bit.bitwarden.ui.platform.manager.permissions.PermissionsManager
 import com.x8bit.bitwarden.ui.tools.feature.generator.model.GeneratorMode
@@ -358,6 +360,9 @@ fun VaultAddEditScreen(
             }
         }
     }
+    CompositionLocalProvider(
+        LocalShowPasswordsByDefault provides viewModel.showPasswordsByDefault,
+    ) {
     CoachMarkContainer(
         state = coachMarkState,
     ) {
@@ -509,6 +514,7 @@ fun VaultAddEditScreen(
                 }
             }
         }
+    }
     }
 }
 

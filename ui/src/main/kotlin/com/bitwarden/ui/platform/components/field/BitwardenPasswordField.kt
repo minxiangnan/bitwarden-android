@@ -32,7 +32,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.bitwarden.ui.platform.base.util.cardStyle
@@ -168,13 +167,12 @@ fun BitwardenPasswordField(
                         onValueChange(it.text)
                     }
                 },
-                visualTransformation = when {
-                    !showPassword -> passwordVisualTransformation(
+                visualTransformation = if (!showPassword) {
+                    passwordVisualTransformation(
                         staticCharacterCount = 8.takeIf { readOnly },
                     )
-
-                    readOnly -> nonLetterColorVisualTransformation()
-                    else -> VisualTransformation.None
+                } else {
+                    nonLetterColorVisualTransformation()
                 },
                 singleLine = singleLine,
                 readOnly = readOnly,

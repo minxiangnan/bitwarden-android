@@ -57,6 +57,7 @@ private const val INTRODUCING_ARCHIVE_ACTION_CARD_DISMISSED =
 private const val PREMIUM_UPGRADE_BANNER_DISMISSED = "premiumUpgradeBannerDismissed"
 private const val COLLAPSED_VAULT_SECTIONS = "collapsedVaultSections"
 private const val VAULT_TYPE_FILTER = "vaultTypeFilter"
+private const val SHOW_PASSWORDS_BY_DEFAULT = "showPasswordsByDefault"
 private const val VAULT_POLICY_BANNER_DISMISSED_DATE = "vaultPolicyBannerDismissedDate"
 private const val UPGRADED_TO_PREMIUM_CARD_CONSUMED = "upgradedToPremiumCardConsumed"
 private const val UPGRADED_TO_PREMIUM_CARD_PENDING = "upgradedToPremiumCardPending"
@@ -114,6 +115,9 @@ class SettingsDiskSourceImpl(
 
     private val mutableVaultTypeFilterFlowMap =
         mutableMapOf<String, MutableSharedFlow<String?>>()
+
+    private val mutableShowPasswordsByDefaultFlowMap =
+        mutableMapOf<String, MutableSharedFlow<Boolean?>>()
 
     private val mutableVaultPolicyBannerDismissedDateFlowMap =
         mutableMapOf<String, MutableSharedFlow<Instant?>>()
@@ -292,6 +296,7 @@ class SettingsDiskSourceImpl(
         storeVaultPolicyBannerDismissedDate(userId = userId, dismissalRevisionDate = null)
         storeCollapsedVaultSections(userId = userId, collapsedVaultSections = null)
         storeVaultTypeFilter(userId = userId, value = null)
+        storeShowPasswordsByDefault(userId = userId, value = null)
         storeShouldShowPlanBadge(userId = userId, shouldShow = null)
 
         // The following are intentionally not cleared so they can be
@@ -369,6 +374,21 @@ class SettingsDiskSourceImpl(
     override fun getVaultTypeFilterFlow(userId: String): Flow<String?> =
         getMutableVaultTypeFilterFlow(userId = userId)
             .onSubscription { emit(getVaultTypeFilter(userId = userId)) }
+
+    override fun getShowPasswordsByDefault(userId: String): Boolean? =
+        getBoolean(key = SHOW_PASSWORDS_BY_DEFAULT.appendIdentifier(identifier = userId))
+
+    override fun storeShowPasswordsByDefault(userId: String, value: Boolean?) {
+        putBoolean(
+            key = SHOW_PASSWORDS_BY_DEFAULT.appendIdentifier(identifier = userId),
+            value = value,
+        )
+        getMutableShowPasswordsByDefaultFlow(userId = userId).tryEmit(value)
+    }
+
+    override fun getShowPasswordsByDefaultFlow(userId: String): Flow<Boolean?> =
+        getMutableShowPasswordsByDefaultFlow(userId = userId)
+            .onSubscription { emit(getShowPasswordsByDefault(userId = userId)) }
 
     override fun getPremiumUpgradeBannerDismissed(userId: String): Boolean? =
         getBoolean(
@@ -859,6 +879,11 @@ class SettingsDiskSourceImpl(
 
     private fun getMutableVaultTypeFilterFlow(userId: String): MutableSharedFlow<String?> =
         mutableVaultTypeFilterFlowMap.getOrPut(userId) {
+            bufferedMutableSharedFlow(replay = 1)
+        }
+
+    private fun getMutableShowPasswordsByDefaultFlow(userId: String): MutableSharedFlow<Boolean?> =
+        mutableShowPasswordsByDefaultFlowMap.getOrPut(userId) {
             bufferedMutableSharedFlow(replay = 1)
         }
 

@@ -37,6 +37,7 @@ import com.bitwarden.ui.platform.components.row.BitwardenTextRow
 import com.bitwarden.ui.platform.components.scaffold.BitwardenScaffold
 import com.bitwarden.ui.platform.components.snackbar.BitwardenSnackbarHost
 import com.bitwarden.ui.platform.components.snackbar.model.rememberBitwardenSnackbarHostState
+import com.bitwarden.ui.platform.components.toggle.BitwardenSwitch
 import com.bitwarden.ui.platform.components.util.rememberVectorPainter
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
@@ -122,6 +123,19 @@ fun VaultSettingsScreen(
                         .padding(bottom = 16.dp),
                 )
             }
+            BitwardenSwitch(
+                label = stringResource(id = BitwardenString.zh_show_passwords_by_default),
+                isChecked = state.showPasswordsByDefault,
+                onCheckedChange = { show ->
+                    viewModel.trySendAction(VaultSettingsAction.ShowPasswordsChange(show = show))
+                },
+                cardStyle = CardStyle.Full,
+                modifier = Modifier
+                    .testTag(tag = "ShowPasswordsByDefaultSwitch")
+                    .standardHorizontalMargin()
+                    .fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(height = 16.dp))
             BitwardenTextRow(
                 text = stringResource(id = BitwardenString.my_folders),
                 onClick = { viewModel.trySendAction(VaultSettingsAction.FoldersButtonClick) },

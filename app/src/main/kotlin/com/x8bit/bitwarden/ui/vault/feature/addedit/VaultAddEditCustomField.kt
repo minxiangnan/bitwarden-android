@@ -22,6 +22,7 @@ import com.bitwarden.ui.platform.components.model.CardStyle
 import com.bitwarden.ui.platform.components.toggle.BitwardenSwitch
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
+import com.x8bit.bitwarden.ui.platform.composition.LocalShowPasswordsByDefault
 import com.x8bit.bitwarden.ui.vault.feature.addedit.model.CustomFieldAction
 import com.x8bit.bitwarden.ui.vault.model.VaultLinkedFieldType
 import kotlinx.collections.immutable.ImmutableList
@@ -194,7 +195,8 @@ private fun CustomFieldHiddenField(
     cardStyle: CardStyle,
     modifier: Modifier = Modifier,
 ) {
-    var shouldShowPassword by remember { mutableStateOf(value = false) }
+    val showPasswordByDefault = LocalShowPasswordsByDefault.current
+    var shouldShowPassword by remember { mutableStateOf(showPasswordByDefault) }
     BitwardenPasswordField(
         label = label,
         value = value,

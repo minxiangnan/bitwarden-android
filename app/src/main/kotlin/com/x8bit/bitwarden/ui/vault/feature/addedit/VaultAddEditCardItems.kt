@@ -27,6 +27,7 @@ import com.bitwarden.ui.platform.components.model.CardStyle
 import com.bitwarden.ui.platform.components.util.rememberVectorPainter
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
+import com.x8bit.bitwarden.ui.platform.composition.LocalShowPasswordsByDefault
 import com.x8bit.bitwarden.ui.vault.feature.addedit.handlers.VaultAddEditCardTypeHandlers
 import com.x8bit.bitwarden.ui.vault.model.VaultCardBrand
 import com.x8bit.bitwarden.ui.vault.model.VaultCardExpirationMonth
@@ -85,7 +86,8 @@ fun LazyListScope.vaultAddEditCardItems(
         )
     }
     item {
-        var showNumber by rememberSaveable { mutableStateOf(value = false) }
+        val showNumberByDefault = LocalShowPasswordsByDefault.current
+        var showNumber by rememberSaveable { mutableStateOf(showNumberByDefault) }
         BitwardenPasswordField(
             label = stringResource(id = BitwardenString.number),
             value = cardState.number,
@@ -163,7 +165,8 @@ fun LazyListScope.vaultAddEditCardItems(
         )
     }
     item {
-        var showSecurityCode by rememberSaveable { mutableStateOf(value = false) }
+        val showCodeByDefault = LocalShowPasswordsByDefault.current
+        var showSecurityCode by rememberSaveable { mutableStateOf(showCodeByDefault) }
         BitwardenPasswordField(
             label = stringResource(id = BitwardenString.security_code),
             value = cardState.securityCode,

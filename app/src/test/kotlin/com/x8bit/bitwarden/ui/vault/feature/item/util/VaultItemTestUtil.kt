@@ -193,6 +193,7 @@ fun createCommonContent(
             iconData = IconData.Local(iconResId),
             hasOrganizations = true,
             isInAppUpgradeAvailable = false,
+            requiresReprompt = true,
         )
     } else {
         VaultItemState.ViewState.Content.Common(
@@ -259,6 +260,7 @@ fun createCommonContent(
             iconData = IconData.Local(iconResId),
             hasOrganizations = true,
             isInAppUpgradeAvailable = false,
+            requiresReprompt = true,
         )
     }
 

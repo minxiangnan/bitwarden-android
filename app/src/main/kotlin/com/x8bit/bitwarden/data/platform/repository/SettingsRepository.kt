@@ -310,6 +310,22 @@ interface SettingsRepository : FlightRecorderManager {
     fun storeVaultTypeFilter(value: String?)
 
     /**
+     * Whether item view and edit screens show secrets in plain text.
+     * Unset is on. Stored only on this device.
+     */
+    val showPasswordsByDefault: Boolean
+
+    /**
+     * Emits [showPasswordsByDefault] for the active user.
+     */
+    fun getShowPasswordsByDefaultFlow(): Flow<Boolean>
+
+    /**
+     * Stores whether item view and edit screens show secrets. The value stays on this device.
+     */
+    fun storeShowPasswordsByDefault(value: Boolean)
+
+    /**
      * Gets updates for whether the Premium upgrade banner is dismissed.
      */
     fun getPremiumUpgradeBannerDismissedFlow(): StateFlow<Boolean>

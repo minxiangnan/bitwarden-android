@@ -209,6 +209,7 @@ class VaultAddEditViewModel @AssistedInject constructor(
                                 isIndividualVaultDisabled = isIndividualVaultDisabled,
                                 type = vaultCipherType.toItemType(
                                     initialData = vaultAddEditType.initialData,
+                                    showPasswords = settingsRepository.showPasswordsByDefault,
                                 ),
                             )
                         if (route.genericPassword) {
@@ -240,6 +241,12 @@ class VaultAddEditViewModel @AssistedInject constructor(
             )
         },
 ) {
+    /**
+     * Whether secrets on this screen start in plain text. The vault setting defaults to on.
+     */
+    val showPasswordsByDefault: Boolean
+        get() = settingsRepository.showPasswordsByDefault
+
     /**
      * Factory for creating a [VaultAddEditViewModel] for a specific
      * [VaultUnlockedGraph.VaultAddEditRoute].
@@ -2438,6 +2445,10 @@ class VaultAddEditViewModel @AssistedInject constructor(
                             canAssignToCollections = canAssignToCollections,
                         )
                         ?: viewState)
+                        .showingSshPrivateKey(
+                            showPasswords = settingsRepository.showPasswordsByDefault,
+                            previous = viewState,
+                        )
                         .appendFolderAndOwnerData(
                             folderViewList = internalVaultData.folderViewList,
                             collectionViewList = internalVaultData
@@ -2448,6 +2459,20 @@ class VaultAddEditViewModel @AssistedInject constructor(
                             resourceManager = resourceManager,
                         )
                 },
+        )
+    }
+
+    private fun VaultAddEditState.ViewState.showingSshPrivateKey(
+        showPasswords: Boolean,
+        previous: VaultAddEditState.ViewState,
+    ): VaultAddEditState.ViewState {
+        val content = this as? VaultAddEditState.ViewState.Content ?: return this
+        val sshKey = content.type as? VaultAddEditState.ViewState.Content.ItemType.SshKey
+            ?: return this
+        val kept = (previous as? VaultAddEditState.ViewState.Content)
+            ?.type as? VaultAddEditState.ViewState.Content.ItemType.SshKey
+        return content.copy(
+            type = sshKey.copy(showPrivateKey = kept?.showPrivateKey ?: showPasswords),
         )
     }
 

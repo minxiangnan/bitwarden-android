@@ -176,6 +176,25 @@ interface SettingsDiskSource : FlightRecorderDiskSource {
     fun getVaultTypeFilterFlow(userId: String): Flow<String?>
 
     /**
+     * Whether view and edit screens show secrets in plain text for [userId].
+     * Null means the default, which is on. Stored only on this device.
+     */
+    fun getShowPasswordsByDefault(userId: String): Boolean?
+
+    /**
+     * Stores whether view and edit screens show secrets for [userId]. Null restores the default.
+     */
+    fun storeShowPasswordsByDefault(
+        userId: String,
+        value: Boolean?,
+    )
+
+    /**
+     * Emits updates that track [getShowPasswordsByDefault] for the given [userId].
+     */
+    fun getShowPasswordsByDefaultFlow(userId: String): Flow<Boolean?>
+
+    /**
      * Retrieves the stored value of whether the Premium upgrade banner has been dismissed.
      */
     fun getPremiumUpgradeBannerDismissed(userId: String): Boolean?

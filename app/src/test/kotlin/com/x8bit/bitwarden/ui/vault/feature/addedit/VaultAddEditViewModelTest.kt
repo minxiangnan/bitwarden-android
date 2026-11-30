@@ -148,6 +148,7 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
         every { initialAutofillDialogShown } returns true
         every { isUnlockWithPinEnabled } returns false
         every { defaultUriMatchType } returns UriMatchTypeModel.EXACT
+        every { showPasswordsByDefault } returns false
     }
     private val mutableUserStateFlow = MutableStateFlow<UserState?>(createUserState())
     private val authRepository: AuthRepository = mockk {

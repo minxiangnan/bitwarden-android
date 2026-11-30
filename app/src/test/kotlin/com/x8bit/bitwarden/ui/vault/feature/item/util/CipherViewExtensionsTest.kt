@@ -750,6 +750,60 @@ class CipherViewExtensionsTest {
         )
     }
 
+    @Test
+    fun `toViewState shows login card hidden and ssh secrets when asked`() {
+        fun shown(type: CipherType) = createCipherView(type = type, isEmpty = false).toViewState(
+            previousState = null,
+            isPremiumUser = true,
+            totpCodeItemData = null,
+            clock = fixedClock,
+            canDelete = true,
+            canRestore = true,
+            canAssignToCollections = true,
+            canEdit = true,
+            baseIconUrl = "https://example.com/",
+            isIconLoadingDisabled = true,
+            relatedLocations = persistentListOf(),
+            hasOrganizations = true,
+            isInAppUpgradeAvailable = false,
+            passwordsVisible = true,
+        )
+
+        val login = shown(type = CipherType.LOGIN).asContentOrNull()!!
+        val loginType = login.type as VaultItemState.ViewState.Content.ItemType.Login
+        assertEquals(true, loginType.passwordData?.isVisible)
+        val hidden = login.common.customFields
+            .filterIsInstance<VaultItemState.ViewState.Content.Common.Custom.HiddenField>()
+            .first()
+        assertEquals(true, hidden.isVisible)
+
+        val cardCipher = createCipherView(type = CipherType.CARD, isEmpty = false).copy(
+            card = createMockCardView(number = 1),
+        )
+        val card = cardCipher.toViewState(
+            previousState = null,
+            isPremiumUser = true,
+            totpCodeItemData = null,
+            clock = fixedClock,
+            canDelete = true,
+            canRestore = true,
+            canAssignToCollections = true,
+            canEdit = true,
+            baseIconUrl = "https://example.com/",
+            isIconLoadingDisabled = true,
+            relatedLocations = persistentListOf(),
+            hasOrganizations = true,
+            isInAppUpgradeAvailable = false,
+            passwordsVisible = true,
+        ).asContentOrNull()!!.type as VaultItemState.ViewState.Content.ItemType.Card
+        assertEquals(true, card.number?.isVisible)
+        assertEquals(true, card.securityCode?.isVisible)
+
+        val ssh = shown(type = CipherType.SSH_KEY).asContentOrNull()!!.type
+            as VaultItemState.ViewState.Content.ItemType.SshKey
+        assertEquals(true, ssh.showPrivateKey)
+    }
+
     private fun setupMockUri() {
         mockkStatic(Uri::class)
         val uriMock = mockk<Uri>()

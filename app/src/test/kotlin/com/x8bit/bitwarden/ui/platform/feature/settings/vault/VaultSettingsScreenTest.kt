@@ -135,6 +135,17 @@ class VaultSettingsScreenTest : BitwardenComposeTest() {
     }
 
     @Test
+    fun `show passwords switch is on and sends the new value`() {
+        composeTestRule
+            .onNodeWithText("查看和编辑时默认显示密码")
+            .assertIsDisplayed()
+            .performClick()
+        verify {
+            viewModel.trySendAction(VaultSettingsAction.ShowPasswordsChange(show = false))
+        }
+    }
+
+    @Test
     fun `when ShowSnackbar is sent snackbar should be displayed`() {
         val data = BitwardenSnackbarData("message".asText())
         mutableEventFlow.tryEmit(VaultSettingsEvent.ShowSnackbar(data))
