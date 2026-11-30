@@ -3,7 +3,6 @@ package com.bitwarden.network.util
 import com.bitwarden.core.data.util.decodeFromStringOrNull
 import com.bitwarden.network.model.BitwardenError
 import kotlinx.serialization.json.Json
-import retrofit2.HttpException
 
 /**
  * Returns the [NetworkErrorCode] for the given error if it is available.
@@ -25,7 +24,7 @@ internal fun BitwardenError.isErrorCode(
  *
  * Useful in service layer for parsing non-200 response bodies.
  *
- * If the receiver is not an [HttpException] or the error body cannot be parsed, null will be
+ * If the receiver is not an HTTP error or the error body cannot be parsed, null will be
  * returned.
  *
  * @param codes a list of HTTP codes associated with the error. Only responses with a matching code

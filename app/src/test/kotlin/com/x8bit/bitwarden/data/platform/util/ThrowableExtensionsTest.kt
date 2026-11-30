@@ -5,6 +5,7 @@ import android.security.KeyStoreException
 import com.bitwarden.core.util.isBuildVersionAtLeast
 import com.bitwarden.network.exception.CookieRedirectException
 import com.bitwarden.network.exception.LocalNetworkAccessException
+import com.bitwarden.network.exception.ServerMessageException
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -51,6 +52,19 @@ class ThrowableExtensionsTest {
         val message = "Fail!"
         val exception = LocalNetworkAccessException(message = message)
         assertEquals(message, exception.userFriendlyMessage)
+    }
+
+    @Test
+    fun `userFriendlyMessage should return the server sentence`() {
+        val exception = ServerMessageException(
+            message = "修订版本已过期",
+            cause = IllegalStateException("HTTP 400"),
+        )
+        assertEquals("修订版本已过期", exception.userFriendlyMessage)
+        assertEquals(
+            "修订版本已过期",
+            IllegalStateException("wrapped", exception).userFriendlyMessage,
+        )
     }
 
     @Test

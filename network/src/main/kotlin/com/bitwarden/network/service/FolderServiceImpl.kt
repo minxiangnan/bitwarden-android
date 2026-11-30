@@ -6,6 +6,7 @@ import com.bitwarden.network.model.SyncResponseJson
 import com.bitwarden.network.model.UpdateFolderResponseJson
 import com.bitwarden.network.model.toBitwardenError
 import com.bitwarden.network.util.NetworkErrorCode
+import com.bitwarden.network.util.failureKeepingMessage
 import com.bitwarden.network.util.parseErrorBodyOrNull
 import com.bitwarden.network.util.toResult
 import kotlinx.serialization.json.Json
@@ -31,13 +32,11 @@ internal class FolderServiceImpl(
             .toResult()
             .map { UpdateFolderResponseJson.Success(folder = it) }
             .recoverCatching { throwable ->
-                throwable
-                    .toBitwardenError()
-                    .parseErrorBodyOrNull<UpdateFolderResponseJson.Invalid>(
-                        code = NetworkErrorCode.BAD_REQUEST,
-                        json = json,
-                    )
-                    ?: throw throwable
+                val error = throwable.toBitwardenError()
+                error.parseErrorBodyOrNull<UpdateFolderResponseJson.Invalid>(
+                    code = NetworkErrorCode.BAD_REQUEST,
+                    json = json,
+                ) ?: throw error.failureKeepingMessage(throwable)
             }
 
     override suspend fun deleteFolder(folderId: String): Result<Unit> =
