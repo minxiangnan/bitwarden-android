@@ -8,9 +8,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,7 +29,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.platform.theme.BitwardenTheme
 import com.x8bit.bitwarden.data.authenticator.group.AuthenticatorFilterChip
@@ -116,52 +122,105 @@ private fun FilterChip(
 }
 
 /**
- * Picks 未分组 or a named group for one code.
+ * Bottom sheet for one code. Lists every named group except [currentGroupId].
+ * A code that is already in a group also offers 移出分组. The list scrolls.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AssignGroupDialog(
     name: String,
     groups: List<Pair<String, String>>,
+    currentGroupId: String?,
     onDismiss: () -> Unit,
     onAssign: (String?) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    val current = currentGroupId?.takeIf { id -> groups.any { it.first == id } }
+    val others = groups.filter { it.first != current }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        modifier = modifier,
+        containerColor = BitwardenTheme.colorScheme.background.secondary,
+        contentColor = BitwardenTheme.colorScheme.text.primary,
+        scrimColor = BitwardenTheme.colorScheme.background.scrim,
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(
+                color = BitwardenTheme.colorScheme.stroke.border,
+            )
+        },
+    ) {
         Column(
             modifier = Modifier
-                .padding(16.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(BitwardenTheme.colorScheme.background.secondary)
-                .padding(8.dp),
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .testTag("AuthenticatorMoveSheet"),
         ) {
             Text(
-                text = name,
-                style = BitwardenTheme.typography.titleSmall,
+                text = stringResource(BitwardenString.zh_authenticator_move_to_group),
+                style = BitwardenTheme.typography.titleMedium,
                 color = BitwardenTheme.colorScheme.text.primary,
-                modifier = Modifier.padding(12.dp),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
             )
-            GroupChoice(stringResource(BitwardenString.zh_authenticator_ungrouped)) {
+            Text(
+                text = name,
+                style = BitwardenTheme.typography.bodySmall,
+                color = BitwardenTheme.colorScheme.text.secondary,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+            )
+            MoveTargets(
+                current = current,
+                others = others,
+                onAssign = onAssign,
+                onDismiss = onDismiss,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MoveTargets(
+    current: String?,
+    others: List<Pair<String, String>>,
+    onAssign: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 360.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 12.dp),
+    ) {
+        if (current != null) {
+            GroupChoice(
+                label = stringResource(BitwardenString.zh_authenticator_leave_group),
+                tag = "AuthenticatorLeaveGroup",
+            ) {
                 onAssign(null)
                 onDismiss()
             }
-            groups.forEach { (id, label) ->
-                GroupChoice(label) {
-                    onAssign(id)
-                    onDismiss()
-                }
+            HorizontalDivider(color = BitwardenTheme.colorScheme.stroke.divider)
+        }
+        others.forEach { (id, label) ->
+            GroupChoice(label = label, tag = "AuthenticatorMoveTarget-$id") {
+                onAssign(id)
+                onDismiss()
             }
         }
     }
 }
 
 @Composable
-private fun GroupChoice(label: String, onClick: () -> Unit) {
+private fun GroupChoice(label: String, tag: String, onClick: () -> Unit) {
     Text(
         text = label,
         color = BitwardenTheme.colorScheme.text.primary,
+        style = BitwardenTheme.typography.bodyLarge,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(12.dp),
+            .padding(horizontal = 24.dp, vertical = 14.dp)
+            .testTag(tag),
     )
 }
 

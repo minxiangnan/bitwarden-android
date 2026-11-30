@@ -1466,6 +1466,8 @@
     <string name="zh_generator_username_copied">用户名已复制</string>
     <string name="zh_authenticator_groups">分组</string>
     <string name="zh_authenticator_assign_group">分组</string>
+    <string name="zh_authenticator_move_to_group">移动到分组</string>
+    <string name="zh_authenticator_leave_group">移出分组</string>
     <string name="zh_authenticator_ungrouped">未分组</string>
     <string name="zh_authenticator_group_new">新分组名称</string>
     <string name="zh_authenticator_group_create">添加</string>

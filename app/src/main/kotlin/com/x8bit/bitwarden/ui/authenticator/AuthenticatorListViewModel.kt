@@ -116,7 +116,11 @@ class AuthenticatorListViewModel @AssistedInject constructor(
             is AuthenticatorListAction.ShowAssign -> {
                 mutableStateFlow.update {
                     it.copy(
-                        dialog = AuthenticatorListState.Dialog.AssignGroup(action.id, action.name),
+                        dialog = AuthenticatorListState.Dialog.AssignGroup(
+                            id = action.id,
+                            name = action.name,
+                            groupId = action.groupId,
+                        ),
                     )
                 }
             }
@@ -424,9 +428,13 @@ data class AuthenticatorListState(
         data class Message(val text: String) : Dialog()
 
         /**
-         * Pick a group for [name]. Null in the result means 未分组.
+         * Pick another group for [name]. [groupId] is the group it is in now.
          */
-        data class AssignGroup(val id: String, val name: String) : Dialog()
+        data class AssignGroup(
+            val id: String,
+            val name: String,
+            val groupId: String?,
+        ) : Dialog()
     }
 }
 
@@ -466,9 +474,13 @@ sealed class AuthenticatorListAction {
     data class AssignGroup(val id: String, val groupId: String?) : AuthenticatorListAction()
 
     /**
-     * Opens the group picker for one entry.
+     * Opens the group picker for one entry. [groupId] is its current group.
      */
-    data class ShowAssign(val id: String, val name: String) : AuthenticatorListAction()
+    data class ShowAssign(
+        val id: String,
+        val name: String,
+        val groupId: String?,
+    ) : AuthenticatorListAction()
 
     /**
      * Group chip changed. Null is 全部. An empty string is 未分组.
