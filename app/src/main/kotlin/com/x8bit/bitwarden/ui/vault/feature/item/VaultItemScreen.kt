@@ -297,6 +297,9 @@ fun VaultItemScreen(
             vaultPassportItemTypeHandlers = rememberVaultPassportItemTypeHandlers(
                 viewModel = viewModel,
             ),
+            onChangePasswordClick = {
+                viewModel.trySendAction(VaultItemAction.Common.EditClick)
+            },
         )
     }
 }
@@ -382,6 +385,7 @@ private fun VaultItemContent(
     vaultBankAccountItemTypeHandlers: VaultBankAccountItemTypeHandlers,
     vaultDriversLicenseItemTypeHandlers: VaultDriversLicenseItemTypeHandlers,
     vaultPassportItemTypeHandlers: VaultPassportItemTypeHandlers,
+    onChangePasswordClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (viewState) {
@@ -403,6 +407,7 @@ private fun VaultItemContent(
                         vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
                         vaultLoginItemTypeHandlers = vaultLoginItemTypeHandlers,
                         modifier = modifier,
+                        onChangePasswordClick = onChangePasswordClick,
                     )
                 }
 

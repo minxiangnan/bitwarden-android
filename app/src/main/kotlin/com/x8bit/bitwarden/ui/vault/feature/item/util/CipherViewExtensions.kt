@@ -26,6 +26,7 @@ import com.x8bit.bitwarden.ui.vault.feature.item.VaultItemState
 import com.x8bit.bitwarden.ui.vault.feature.item.model.TotpCodeItemData
 import com.x8bit.bitwarden.ui.vault.feature.item.model.VaultItemLocation
 import com.x8bit.bitwarden.ui.vault.feature.vault.util.toLoginIconData
+import com.x8bit.bitwarden.ui.vault.generic.splitGenericPassword
 import com.x8bit.bitwarden.ui.vault.model.VaultBankAccountType
 import com.x8bit.bitwarden.ui.vault.model.VaultCardBrand
 import com.x8bit.bitwarden.ui.vault.model.VaultLinkedFieldType
@@ -87,7 +88,10 @@ fun CipherView.toViewState(
                     clock = clock,
                 ),
             ),
-            notes = notes,
+            notes = splitGenericPassword(notes.orEmpty()).let { split ->
+                if (split.isGeneric) split.text else notes
+            },
+            genericPassword = splitGenericPassword(notes.orEmpty()).isGeneric,
             requiresCloneConfirmation = login?.fido2Credentials?.any() ?: false,
             attachments = attachments
                 ?.mapNotNull {
@@ -119,10 +123,14 @@ fun CipherView.toViewState(
             favorite = this.favorite,
             archived = this.archivedDate != null,
             passwordHistoryCount = passwordHistory?.count(),
-            iconData = this.toIconData(
-                baseIconUrl = baseIconUrl,
-                isIconLoadingDisabled = isIconLoadingDisabled,
-            ),
+            iconData = if (splitGenericPassword(notes.orEmpty()).isGeneric) {
+                IconData.Local(iconRes = BitwardenDrawable.ic_key)
+            } else {
+                this.toIconData(
+                    baseIconUrl = baseIconUrl,
+                    isIconLoadingDisabled = isIconLoadingDisabled,
+                )
+            },
             relatedLocations = relatedLocations,
             hasOrganizations = hasOrganizations,
             isInAppUpgradeAvailable = isInAppUpgradeAvailable,
@@ -140,6 +148,10 @@ fun CipherView.toViewState(
                                 ?.passwordData
                                 ?.isVisible == true,
                             canViewPassword = viewPassword,
+                            exposed = (previousState?.type as?
+                                VaultItemState.ViewState.Content.ItemType.Login)
+                                ?.passwordData
+                                ?.exposed == true,
                         )
                     },
                     uris = loginValues.uris.orEmpty().map { it.toUriData() },

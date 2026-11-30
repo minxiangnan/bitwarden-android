@@ -404,7 +404,7 @@ private data object PrimitiveColors {
     val blue600: Color = Color(color = 0xFFC46548)
     val blue700: Color = Color(color = 0xFF8C4A34)
 
-    val teal400: Color = Color(color = 0xFF2CDDE9)
+    val teal400: Color = Color(color = 0xFFC4A48E)
 
     val green050: Color = Color(color = 0xFFF0FDF4)
     val green100: Color = Color(color = 0xFFBFECC3)

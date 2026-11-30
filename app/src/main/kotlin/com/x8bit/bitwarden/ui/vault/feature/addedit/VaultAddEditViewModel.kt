@@ -20,10 +20,8 @@ import com.bitwarden.ui.platform.feature.cardscanner.manager.CardScanManager
 import com.bitwarden.ui.platform.feature.cardscanner.util.CardScanResult
 import com.bitwarden.ui.platform.manager.snackbar.SnackbarRelayManager
 import com.bitwarden.ui.platform.model.TotpData
-import com.bitwarden.ui.platform.resource.BitwardenPlurals
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.Text
-import com.bitwarden.ui.util.asPluralsText
 import com.bitwarden.ui.util.asText
 import com.bitwarden.vault.CipherView
 import com.bitwarden.vault.DecryptCipherListResult
@@ -195,7 +193,7 @@ class VaultAddEditViewModel @AssistedInject constructor(
                 cipherType = vaultCipherType,
                 viewState = when (vaultAddEditType) {
                     is VaultAddEditType.AddItem -> {
-                        autofillSelectionData
+                        val created = autofillSelectionData
                             ?.toDefaultAddTypeContent(isIndividualVaultDisabled)
                             ?: autofillSaveItem?.toDefaultAddTypeContent(isIndividualVaultDisabled)
                             ?: providerCreateCredentialRequest?.toDefaultAddTypeContent(
@@ -213,6 +211,13 @@ class VaultAddEditViewModel @AssistedInject constructor(
                                     initialData = vaultAddEditType.initialData,
                                 ),
                             )
+                        if (route.genericPassword) {
+                            created.copy(
+                                common = created.common.copy(genericPassword = true),
+                            )
+                        } else {
+                            created
+                        }
                     }
 
                     is VaultAddEditType.EditItem -> VaultAddEditState.ViewState.Loading
@@ -1329,7 +1334,10 @@ class VaultAddEditViewModel @AssistedInject constructor(
         action: VaultAddEditAction.ItemType.LoginType.PasswordTextChange,
     ) {
         updateLoginContent { loginType ->
-            loginType.copy(password = action.password)
+            loginType.copy(
+                password = action.password,
+                passwordExposed = false,
+            )
         }
     }
 
@@ -2103,6 +2111,7 @@ class VaultAddEditViewModel @AssistedInject constructor(
             }
 
             is CreateCipherResult.Success -> {
+                rememberGenericPassword(result.cipherId)
                 if (state.shouldClearSpecialCircumstance) {
                     specialCircumstanceManager.specialCircumstance = null
                 }
@@ -2155,6 +2164,9 @@ class VaultAddEditViewModel @AssistedInject constructor(
             }
 
             is UpdateCipherResult.Success -> {
+                rememberGenericPassword(
+                    (state.vaultAddEditType as? VaultAddEditType.EditItem)?.vaultItemId,
+                )
                 if (state.shouldClearSpecialCircumstance) {
                     specialCircumstanceManager.specialCircumstance = null
                 }
@@ -2169,6 +2181,16 @@ class VaultAddEditViewModel @AssistedInject constructor(
                 }
             }
         }
+    }
+
+    private fun rememberGenericPassword(id: String?) {
+        if (id == null) return
+        val content = state.viewState as? VaultAddEditState.ViewState.Content ?: return
+        if (!content.common.genericPassword) return
+        com.x8bit.bitwarden.ui.vault.generic.GenericPasswordMemory.remember(
+            id = id,
+            text = content.common.notes,
+        )
     }
 
     private fun handleArchiveCipherReceive(
@@ -2490,16 +2512,15 @@ class VaultAddEditViewModel @AssistedInject constructor(
                 }
 
                 is BreachCountResult.Success -> {
+                    if (result.breachCount > 0) {
+                        updateLoginContent { loginType ->
+                            loginType.copy(passwordExposed = true)
+                        }
+                        clearDialogState()
+                        return
+                    }
                     VaultAddEditState.DialogState.Generic(
-                        message = if (result.breachCount > 0) {
-                            BitwardenPlurals.password_exposed
-                                .asPluralsText(
-                                    quantity = result.breachCount,
-                                    args = arrayOf(result.breachCount),
-                                )
-                        } else {
-                            BitwardenString.password_safe.asText()
-                        },
+                        message = BitwardenString.password_safe.asText(),
                     )
                 }
             },
@@ -2856,6 +2877,9 @@ data class VaultAddEditState(
     val isAutofillLoginSave: Boolean = false,
 ) : Parcelable {
 
+    private val isGenericPassword: Boolean
+        get() = (viewState as? ViewState.Content)?.common?.genericPassword == true
+
     /**
      * Helper to determine the screen display name.
      */
@@ -2867,7 +2891,13 @@ data class VaultAddEditState(
                 VaultItemCipherType.LOGIN -> BitwardenString.add_login.asText()
                 VaultItemCipherType.CARD -> BitwardenString.add_card.asText()
                 VaultItemCipherType.IDENTITY -> BitwardenString.add_identity.asText()
-                VaultItemCipherType.SECURE_NOTE -> BitwardenString.add_note.asText()
+                VaultItemCipherType.SECURE_NOTE -> {
+                    if (isGenericPassword) {
+                        BitwardenString.zh_generic_password.asText()
+                    } else {
+                        BitwardenString.add_note.asText()
+                    }
+                }
                 VaultItemCipherType.SSH_KEY -> BitwardenString.add_ssh_key.asText()
                 VaultItemCipherType.BANK_ACCOUNT -> BitwardenString.add_bank_account.asText()
                 VaultItemCipherType.DRIVERS_LICENSE -> BitwardenString.add_license.asText()
@@ -2878,7 +2908,13 @@ data class VaultAddEditState(
                 VaultItemCipherType.LOGIN -> BitwardenString.edit_login.asText()
                 VaultItemCipherType.CARD -> BitwardenString.edit_card.asText()
                 VaultItemCipherType.IDENTITY -> BitwardenString.edit_identity.asText()
-                VaultItemCipherType.SECURE_NOTE -> BitwardenString.edit_note.asText()
+                VaultItemCipherType.SECURE_NOTE -> {
+                    if (isGenericPassword) {
+                        BitwardenString.zh_generic_password.asText()
+                    } else {
+                        BitwardenString.edit_note.asText()
+                    }
+                }
                 VaultItemCipherType.SSH_KEY -> BitwardenString.edit_ssh_key.asText()
                 VaultItemCipherType.BANK_ACCOUNT -> BitwardenString.edit_bank_account.asText()
                 VaultItemCipherType.DRIVERS_LICENSE -> BitwardenString.edit_license.asText()
@@ -3057,6 +3093,7 @@ data class VaultAddEditState(
                 val canDelete: Boolean = true,
                 val canAssignToCollections: Boolean = true,
                 val archiveCalloutText: Text? = null,
+                val genericPassword: Boolean = false,
             ) : Parcelable {
 
                 /**
@@ -3120,6 +3157,7 @@ data class VaultAddEditState(
                         ),
                     ),
                     val fido2CredentialCreationDateTime: Text? = null,
+                    val passwordExposed: Boolean = false,
                 ) : ItemType() {
                     override val itemTypeOption: ItemTypeOption get() = ItemTypeOption.LOGIN
 

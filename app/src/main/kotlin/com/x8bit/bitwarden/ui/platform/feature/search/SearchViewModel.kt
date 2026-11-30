@@ -548,9 +548,11 @@ class SearchViewModel @AssistedInject constructor(
     private fun handleCopyNoteClick(action: ListingItemOverflowAction.VaultAction.CopyNoteClick) {
         viewModelScope.launch {
             decryptCipherViewOrNull(action.cipherId)
-                ?.let {
+                ?.let { cipher ->
+                    val notes = cipher.notes.orEmpty()
+                    val split = com.x8bit.bitwarden.ui.vault.generic.splitGenericPassword(notes)
                     clipboardManager.setText(
-                        text = it.notes.orEmpty(),
+                        text = if (split.isGeneric) split.text else notes,
                         toastDescriptorOverride = BitwardenString.notes.asText(),
                     )
                 }

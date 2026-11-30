@@ -135,15 +135,20 @@ fun BitwardenPasswordField(
                 .defaultMinSize(minHeight = 60.dp)
                 .cardStyle(
                     cardStyle = cardStyle,
-                    paddingTop = 6.dp,
+                    paddingStart = 4.dp,
+                    paddingTop = 8.dp,
+                    paddingEnd = 4.dp,
                     paddingBottom = 0.dp,
                     interactionSource = interactionSource,
+                    restingBorder = true,
                 )
                 .tabNavigation(),
         ) {
             TextField(
                 colors = bitwardenTextFieldColors(),
-                textStyle = BitwardenTheme.typography.sensitiveInfoSmall,
+                textStyle = BitwardenTheme.typography.sensitiveInfoSmall.copy(
+                    color = BitwardenTheme.colorScheme.text.primary,
+                ),
                 label = label?.let {
                     {
                         BitwardenTextFieldLabel(

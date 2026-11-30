@@ -83,6 +83,7 @@ fun LazyListScope.vaultAddEditLoginItems(
         PasswordRow(
             password = loginState.password,
             canViewPassword = loginState.canViewPassword,
+            passwordExposed = loginState.passwordExposed,
             loginItemTypeHandlers = loginItemTypeHandlers,
             onGenerateCoachMarkActionClick = onNextCoachMark,
             onCoachMarkDismissed = onCoachMarkDismissed,
@@ -261,6 +262,7 @@ private fun UsernameRow(
 private fun CoachMarkScope<AddEditItemCoachMark>.PasswordRow(
     password: String,
     canViewPassword: Boolean,
+    passwordExposed: Boolean,
     loginItemTypeHandlers: VaultAddEditLoginTypeHandlers,
     onGenerateCoachMarkActionClick: () -> Unit,
     onCoachMarkDismissed: () -> Unit,
@@ -283,6 +285,20 @@ private fun CoachMarkScope<AddEditItemCoachMark>.PasswordRow(
             passwordFieldTestTag = "LoginPasswordEntry",
             supportingContentPadding = PaddingValues(),
             supportingContent = {
+                if (passwordExposed) {
+                    com.bitwarden.ui.platform.components.card.BitwardenWarningCallout(
+                        message = stringResource(id = BitwardenString.zh_password_at_risk),
+                        actionLabel = stringResource(id = BitwardenString.zh_change_now),
+                        onActionClick = {
+                            if (password.isEmpty()) {
+                                loginItemTypeHandlers.onOpenPasswordGeneratorClick()
+                            } else {
+                                shouldShowDialog = true
+                            }
+                        },
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
                 BitwardenClickableText(
                     label = stringResource(id = BitwardenString.check_password_for_data_breaches),
                     style = BitwardenTheme.typography.labelMedium,

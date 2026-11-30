@@ -100,11 +100,21 @@ fun SearchContent(
             Spacer(modifier = Modifier.height(height = 12.dp))
         }
         itemsIndexed(viewState.displayItems) { index, it ->
+            val secret = com.x8bit.bitwarden.ui.vault.generic.genericPasswordText(it.id)
+            val copySecret = com.x8bit.bitwarden.ui.vault.generic.rememberCopyGenericPassword()
             BitwardenListItem(
-                startIcon = it.iconData,
+                startIcon = if (secret != null) {
+                    com.bitwarden.ui.platform.components.icon.model.IconData.Local(
+                        iconRes = com.bitwarden.ui.platform.resource.BitwardenDrawable.ic_key,
+                    )
+                } else {
+                    it.iconData
+                },
                 label = it.title,
                 labelTestTag = it.titleTestTag,
-                supportingLabel = it.subtitle,
+                supportingLabel = secret?.let {
+                    com.x8bit.bitwarden.ui.vault.generic.genericPasswordSummary(it)
+                } ?: it.subtitle,
                 supportingLabelTestTag = it.subtitleTestTag,
                 optionsTestTag = it.overflowTestTag,
                 onClick = {
@@ -164,6 +174,16 @@ fun SearchContent(
                     .fillMaxWidth()
                     .standardHorizontalMargin(),
             )
+            if (secret != null) {
+                com.bitwarden.ui.platform.components.button.BitwardenTextButton(
+                    label = stringResource(
+                        id = com.bitwarden.ui.platform.resource.BitwardenString
+                            .zh_generic_password_copy,
+                    ),
+                    onClick = { copySecret(secret) },
+                    modifier = Modifier.standardHorizontalMargin(),
+                )
+            }
         }
 
         item {

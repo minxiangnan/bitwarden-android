@@ -58,6 +58,7 @@ fun BitwardenTextSelectionButton(
     insets: PaddingValues = PaddingValues(),
     textFieldTestTag: String? = null,
     semanticRole: Role = Role.Button,
+    placeholder: String? = null,
     actionsPadding: PaddingValues = PaddingValues(end = 4.dp),
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -72,6 +73,7 @@ fun BitwardenTextSelectionButton(
         insets = insets,
         textFieldTestTag = textFieldTestTag,
         semanticRole = semanticRole,
+        placeholder = placeholder,
         actionsPadding = actionsPadding,
         actions = actions,
         supportingContent = supportingText?.let {
@@ -105,6 +107,7 @@ fun BitwardenTextSelectionButton(
     insets: PaddingValues = PaddingValues(),
     textFieldTestTag: String? = null,
     semanticRole: Role = Role.Button,
+    placeholder: String? = null,
     actionsPadding: PaddingValues = PaddingValues(end = 4.dp),
     supportingContent: @Composable (ColumnScope.() -> Unit)?,
     actions: @Composable RowScope.() -> Unit = {},
@@ -129,10 +132,13 @@ fun BitwardenTextSelectionButton(
             }
             .cardStyle(
                 cardStyle = cardStyle,
-                paddingTop = 6.dp,
+                paddingStart = 4.dp,
+                paddingTop = 8.dp,
+                paddingEnd = 4.dp,
                 paddingBottom = 0.dp,
                 onClick = onClick,
                 clickEnabled = enabled,
+                restingBorder = true,
             )
             .padding(paddingValues = insets),
     ) {
@@ -166,6 +172,7 @@ fun BitwardenTextSelectionButton(
                                     id = BitwardenDrawable.ic_chevron_down,
                                 ),
                                 contentDescription = null,
+                                tint = BitwardenTheme.colorScheme.icon.secondary,
                                 modifier = Modifier.minimumInteractiveComponentSize(),
                             )
                         }
@@ -173,7 +180,7 @@ fun BitwardenTextSelectionButton(
                     },
                 )
             },
-            value = selectedOption.orEmpty(),
+            value = selectedOption?.takeIf { it.isNotBlank() } ?: placeholder.orEmpty(),
             onValueChange = {},
             colors = if (enabled) {
                 bitwardenTextFieldButtonColors()

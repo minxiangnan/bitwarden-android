@@ -134,6 +134,7 @@ fun VaultScreen(
                     VaultUnlockedGraph.VaultAddEditRoute(
                         vaultAddEditType = VaultAddEditType.AddItem(),
                         vaultItemCipherType = event.type,
+                        genericPassword = event.genericPassword,
                     ),
                 )
             }

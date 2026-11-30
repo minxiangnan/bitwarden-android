@@ -27,6 +27,7 @@ import com.x8bit.bitwarden.ui.vault.model.VaultCardBrand
 import com.x8bit.bitwarden.ui.vault.model.VaultCardExpirationMonth
 import com.x8bit.bitwarden.ui.vault.model.VaultCollection
 import com.x8bit.bitwarden.ui.vault.model.VaultIdentityTitle
+import com.x8bit.bitwarden.ui.vault.generic.splitGenericPassword
 import com.x8bit.bitwarden.ui.vault.model.VaultLinkedFieldType.Companion.fromId
 import com.x8bit.bitwarden.ui.vault.model.findVaultCardBrandWithNameOrNull
 import kotlinx.collections.immutable.ImmutableList
@@ -38,7 +39,7 @@ import java.util.UUID
 /**
  * Transforms [CipherView] into [VaultAddEditState.ViewState].
  */
-@Suppress("LongMethod", "LongParameterList")
+@Suppress("LongMethod", "LongParameterList", "CyclomaticComplexMethod")
 fun CipherView.toViewState(
     isClone: Boolean,
     isPremium: Boolean,
@@ -156,7 +157,10 @@ fun CipherView.toViewState(
             ),
             favorite = this.favorite,
             masterPasswordReprompt = this.reprompt == CipherRepromptType.PASSWORD,
-            notes = this.notes.orEmpty(),
+            notes = splitGenericPassword(this.notes.orEmpty()).let { split ->
+                if (split.isGeneric) split.text else this.notes.orEmpty()
+            },
+            genericPassword = splitGenericPassword(this.notes.orEmpty()).isGeneric,
             availableOwners = persistentListOf(),
             hasOrganizations = false,
             customFieldData = this.fields.orEmpty().map { it.toCustomField() },

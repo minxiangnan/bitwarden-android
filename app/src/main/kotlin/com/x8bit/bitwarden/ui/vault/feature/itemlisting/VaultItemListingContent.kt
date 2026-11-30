@@ -226,14 +226,28 @@ fun VaultItemListingContent(
                 items = state.displayItemList,
                 key = { _, item -> "item_${item.id}" },
             ) { index, it ->
+                val secret = com.x8bit.bitwarden.ui.vault.generic.genericPasswordText(it.id)
+                val copySecret = com.x8bit.bitwarden.ui.vault.generic.rememberCopyGenericPassword()
                 BitwardenListItem(
-                    startIcon = it.iconData,
-                    startIconTestTag = it.iconTestTag,
+                    startIcon = if (secret != null) {
+                        com.bitwarden.ui.platform.components.icon.model.IconData.Local(
+                            iconRes = com.bitwarden.ui.platform.resource.BitwardenDrawable.ic_key,
+                        )
+                    } else {
+                        it.iconData
+                    },
+                    startIconTestTag = if (secret != null) {
+                        "GenericPasswordIcon"
+                    } else {
+                        it.iconTestTag
+                    },
                     label = it.title.invoke(),
                     labelTestTag = it.titleTestTag,
                     secondSupportingLabel = it.secondSubtitle,
                     secondSupportingLabelTestTag = it.secondSubtitleTestTag,
-                    supportingLabel = it.subtitle,
+                    supportingLabel = secret?.let {
+                        com.x8bit.bitwarden.ui.vault.generic.genericPasswordSummary(it)
+                    } ?: it.subtitle,
                     supportingLabelTestTag = it.subtitleTestTag,
                     optionsTestTag = it.optionsTestTag,
                     onClick = {
@@ -297,6 +311,18 @@ fun VaultItemListingContent(
                         .standardHorizontalMargin()
                         .testTag("VaultItemCell"),
                 )
+                if (secret != null) {
+                    BitwardenTextButton(
+                        label = stringResource(
+                            id = com.bitwarden.ui.platform.resource.BitwardenString
+                                .zh_generic_password_copy,
+                        ),
+                        onClick = { copySecret(secret) },
+                        modifier = Modifier
+                            .standardHorizontalMargin()
+                            .testTag(tag = "GenericPasswordCopyRow"),
+                    )
+                }
                 val copyActions = it.overflowOptions.filter { option ->
                     option is ListingItemOverflowAction.VaultAction.CopyUsernameClick ||
                         option is ListingItemOverflowAction.VaultAction.CopyPasswordClick ||

@@ -45,6 +45,11 @@ enum class CreateVaultItemType(
     SECURE_NOTE(BitwardenString.type_secure_note),
 
     /**
+     * A secure note marked as a generic password. Stored as cipher type 2.
+     */
+    GENERIC_PASSWORD(BitwardenString.zh_generic_password),
+
+    /**
      * A cipher item folder
      */
     FOLDER(BitwardenString.folder),
