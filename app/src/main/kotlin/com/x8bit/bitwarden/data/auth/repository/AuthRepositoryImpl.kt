@@ -100,6 +100,7 @@ import com.x8bit.bitwarden.data.auth.repository.util.CookieCallbackResult
 import com.x8bit.bitwarden.data.auth.repository.util.DuoCallbackTokenResult
 import com.x8bit.bitwarden.data.auth.repository.util.SsoCallbackResult
 import com.x8bit.bitwarden.data.auth.repository.util.WebAuthResult
+import com.x8bit.bitwarden.data.auth.repository.util.resolvedUserDecryptionOptions
 import com.x8bit.bitwarden.data.auth.repository.util.toAccountCryptographicState
 import com.x8bit.bitwarden.data.auth.repository.util.toDeviceInfo
 import com.x8bit.bitwarden.data.auth.repository.util.toKdfRequestModel
@@ -1889,7 +1890,7 @@ internal class AuthRepositoryImpl(
         val privateKey = loginResponse.privateKeyOrNull() ?: return null
 
         val masterPasswordUnlock = loginResponse
-            .userDecryptionOptions
+            .resolvedUserDecryptionOptions()
             ?.masterPasswordUnlock
             ?: return null
         val initUserCryptoMethod = InitUserCryptoMethod.MasterPasswordUnlock(

@@ -59,23 +59,53 @@ fun LoginAuthenticatorLink(
     viewModel: LoginAuthenticatorLinkViewModel = hiltViewModel(),
 ) {
     var persisted by remember { mutableStateOf(totp) }
-    LaunchedEffect(totp) {
-        if (totp == persisted) return@LaunchedEffect
-        persisted = totp
-        if (cipherId != null && !totp.isNullOrBlank()) {
-            viewModel.write(
-                cipherId = cipherId,
-                raw = totp,
-                account = username,
-                issuer = itemName,
-            ) { uri ->
-                if (uri != null && uri != totp) {
-                    persisted = uri
-                    onTotpChanged(uri)
-                }
-            }
-        }
+    var linkError by remember { mutableStateOf<String?>(null) }
+    PersistEditedTotp(
+        viewModel = viewModel,
+        cipherId = cipherId,
+        totp = totp,
+        username = username,
+        itemName = itemName,
+        persisted = persisted,
+        onPersisted = { persisted = it },
+        onTotpChanged = onTotpChanged,
+        onError = { linkError = it },
+    )
+    EditorLinkCard(
+        viewModel = viewModel,
+        cipherId = cipherId,
+        itemName = itemName,
+        username = username,
+        totp = totp,
+        canEdit = canEdit,
+        onTotpChanged = onTotpChanged,
+        onScan = onScan,
+        onOpenAuthenticator = onOpenAuthenticator,
+        onPersisted = { persisted = it },
+        onError = { linkError = it },
+        modifier = modifier,
+    )
+    val message = linkError
+    if (message != null) {
+        LinkErrorDialog(message = message, onDismiss = { linkError = null })
     }
+}
+
+@Composable
+private fun EditorLinkCard(
+    viewModel: LoginAuthenticatorLinkViewModel,
+    cipherId: String?,
+    itemName: String,
+    username: String,
+    totp: String?,
+    canEdit: Boolean,
+    onTotpChanged: (String?) -> Unit,
+    onScan: () -> Unit,
+    onOpenAuthenticator: () -> Unit,
+    onPersisted: (String?) -> Unit,
+    onError: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     LoginAuthenticatorLinkCard(
         totp = totp,
         username = username,
@@ -84,27 +114,22 @@ fun LoginAuthenticatorLink(
         choices = { viewModel.choices(cipherId) },
         onScan = onScan,
         onPaste = { raw ->
-            viewModel.write(cipherId, raw, username, itemName) { uri ->
-                if (uri != null) {
-                    persisted = uri
-                    onTotpChanged(uri)
-                }
+            viewModel.write(cipherId, raw, username, itemName) { uri, error ->
+                applyLinkResult(uri, error, onPersisted, onTotpChanged, onError)
             }
         },
         onPick = { entryId ->
-            viewModel.bind(cipherId, entryId) { uri ->
-                if (uri != null) {
-                    persisted = uri
-                    onTotpChanged(uri)
-                }
+            viewModel.bind(cipherId, entryId) { uri, error ->
+                applyLinkResult(uri, error, onPersisted, onTotpChanged, onError)
             }
         },
         onUnlink = {
-            viewModel.unlink(cipherId, totp.orEmpty(), username, itemName) { ok ->
+            viewModel.unlink(cipherId, totp.orEmpty(), username, itemName) { ok, notice ->
                 if (ok) {
-                    persisted = null
+                    onPersisted(null)
                     onTotpChanged(null)
                 }
+                if (!notice.isNullOrBlank()) onError(notice)
             }
         },
         onOpen = {
@@ -114,6 +139,74 @@ fun LoginAuthenticatorLink(
             }
         },
         modifier = modifier,
+    )
+}
+
+private fun applyLinkResult(
+    uri: String?,
+    error: String?,
+    onPersisted: (String?) -> Unit,
+    onTotpChanged: (String?) -> Unit,
+    onError: (String) -> Unit,
+) {
+    if (uri != null) {
+        onPersisted(uri)
+        onTotpChanged(uri)
+    } else if (error != null) {
+        onError(error)
+    }
+}
+
+@Composable
+private fun PersistEditedTotp(
+    viewModel: LoginAuthenticatorLinkViewModel,
+    cipherId: String?,
+    totp: String?,
+    username: String,
+    itemName: String,
+    persisted: String?,
+    onPersisted: (String?) -> Unit,
+    onTotpChanged: (String?) -> Unit,
+    onError: (String) -> Unit,
+) {
+    LaunchedEffect(totp) {
+        if (totp == persisted) return@LaunchedEffect
+        onPersisted(totp)
+        if (cipherId == null || totp.isNullOrBlank()) return@LaunchedEffect
+        viewModel.write(
+            cipherId = cipherId,
+            raw = totp,
+            account = username,
+            issuer = itemName,
+        ) { uri, error ->
+            if (uri != null && uri != totp) {
+                onPersisted(uri)
+                onTotpChanged(uri)
+            } else if (error != null) {
+                onError(error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkErrorDialog(
+    message: String,
+    onDismiss: () -> Unit,
+) {
+    val colors = BitwardenTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.background.secondary,
+        titleContentColor = colors.text.primary,
+        textContentColor = colors.text.primary,
+        title = { Text("验证码") },
+        text = { Text(message) },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("确定", color = colors.text.interaction)
+            }
+        },
     )
 }
 

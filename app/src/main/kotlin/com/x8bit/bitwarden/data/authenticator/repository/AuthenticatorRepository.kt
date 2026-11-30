@@ -37,6 +37,7 @@ import com.x8bit.bitwarden.data.authenticator.group.notesExtrasWithGroup
 import com.x8bit.bitwarden.data.authenticator.group.readGroupCatalog
 import com.x8bit.bitwarden.data.authenticator.group.reorderGroupRecords
 import com.x8bit.bitwarden.data.authenticator.link.LinkedLogin
+import com.x8bit.bitwarden.data.authenticator.link.LoginTotpParts
 import com.x8bit.bitwarden.data.authenticator.link.applyLinkWrite
 import com.x8bit.bitwarden.data.authenticator.link.authenticatorUri
 import com.x8bit.bitwarden.data.authenticator.link.canBindToLogin
@@ -333,7 +334,11 @@ class AuthenticatorRepository @Inject constructor(
         val current = currentLogins().firstOrNull { it.id == cipherId }
         if (current != null && loginTotpParts(current) != null) {
             val detached = unlinkLogin(cipherId, current.totp)
-            if (detached.isFailure) return detached
+            if (detached.isFailure) {
+                return Result.failure(
+                    detached.exceptionOrNull() ?: IllegalStateException("没有解除关联"),
+                )
+            }
         }
         val stored = storeLoginTotp(cipherId, toOtpAuthUri(entry))
         if (stored.isFailure) return stored
@@ -353,46 +358,30 @@ class AuthenticatorRepository @Inject constructor(
     /**
      * Clears the login TOTP and keeps a standalone row without [LOGIN_LINK_KEY].
      * The authenticator entry is not deleted.
+     *
+     * When the server has no authenticator API, the standalone copy cannot be stored.
+     * The login code is still removed, and the success value explains that.
      */
-    suspend fun unlinkLogin(cipherId: String, totp: String): Result<Unit> {
+    suspend fun unlinkLogin(cipherId: String, totp: String): Result<String?> {
         val parts = loginTotpParts(LinkedLogin(cipherId, name = "", username = "", totp = totp))
         val donor = donorFor(cipherId, parts?.secret)
-        if (donor != null) {
-            val cleared = mutate(
-                entryId = donor.id,
-                draft = donor.toDraft().copy(
-                    extras = donor.extras.withLoginLink(null),
-                    extrasProvided = true,
-                    baseRevision = donor.revisionDate,
-                ),
-                sortOrder = donor.sortOrder,
-                refreshAfter = false,
-            )
-            if (cleared.isFailure) return cleared
-        } else if (parts != null) {
-            val created = mutate(
-                entryId = null,
-                draft = AuthenticatorDraft(
-                    name = parts.account,
-                    issuer = parts.issuer,
-                    secret = parts.secret,
-                    algorithm = parts.algorithm,
-                    digits = parts.digits,
-                    period = parts.period,
-                    kind = parts.kind,
-                    counter = parts.counter,
-                    extras = JsonObject(emptyMap()),
-                    extrasProvided = true,
-                ),
-                sortOrder = serverEntries.size,
-                refreshAfter = false,
-            )
-            if (created.isFailure) return created
+        val notice = when {
+            donor != null -> {
+                val cleared = clearDonorLink(donor)
+                if (cleared.isFailure) return failureOf(cleared)
+                null
+            }
+            parts != null -> {
+                val copied = standaloneCopy(parts)
+                if (copied.isFailure) return failureOf(copied)
+                copied.getOrNull()
+            }
+            else -> null
         }
         val clearedLogin = storeLoginTotp(cipherId, null)
-        if (clearedLogin.isFailure) return clearedLogin
+        if (clearedLogin.isFailure) return failureOf(clearedLogin)
         refresh()
-        return Result.success(Unit)
+        return Result.success(notice)
     }
 
     /**
@@ -586,7 +575,12 @@ class AuthenticatorRepository @Inject constructor(
             return Result.failure(IllegalArgumentException("没有可导入的验证码"))
         }
         parsed.entries.forEach { draft ->
-            save(entryId = null, draft = draft).getOrThrow()
+            val saved = save(entryId = null, draft = draft)
+            if (saved.isFailure) {
+                return Result.failure(
+                    saved.exceptionOrNull() ?: IllegalStateException("没有导入"),
+                )
+            }
         }
         return Result.success(parsed.entries.size)
     }
@@ -895,6 +889,9 @@ class AuthenticatorRepository @Inject constructor(
     }
 
     private suspend fun saveFailure(error: Throwable): Result<Unit> {
+        if (error.httpStatusCode() == NOT_FOUND) {
+            return Result.failure(IllegalStateException("这台服务器还没有验证器同步。"))
+        }
         if (error.httpStatusCode() == CONFLICT) {
             refresh()
             return Result.failure(
@@ -1066,6 +1063,55 @@ class AuthenticatorRepository @Inject constructor(
         }
         refresh()
         return Result.success(Unit)
+    }
+
+    private suspend fun clearDonorLink(donor: AuthenticatorEntryView): Result<Unit> =
+        mutate(
+            entryId = donor.id,
+            draft = donor.toDraft().copy(
+                extras = donor.extras.withLoginLink(null),
+                extrasProvided = true,
+                baseRevision = donor.revisionDate,
+            ),
+            sortOrder = donor.sortOrder,
+            refreshAfter = false,
+        )
+
+    /**
+     * Stores a copy that is no longer tied to the login.
+     *
+     * A missing authenticator API is success with an explanation,
+     * so the login can still be cleared.
+     */
+    private suspend fun standaloneCopy(parts: LoginTotpParts): Result<String?> {
+        val created = mutate(
+            entryId = null,
+            draft = AuthenticatorDraft(
+                name = parts.account,
+                issuer = parts.issuer,
+                secret = parts.secret,
+                algorithm = parts.algorithm,
+                digits = parts.digits,
+                period = parts.period,
+                kind = parts.kind,
+                counter = parts.counter,
+                extras = JsonObject(emptyMap()),
+                extrasProvided = true,
+            ),
+            sortOrder = serverEntries.size,
+            refreshAfter = false,
+        )
+        if (created.isSuccess) return Result.success(null)
+        val error = created.exceptionOrNull() ?: IllegalStateException("没有留下验证码")
+        if (error.message == "这台服务器还没有验证器同步。") {
+            return Result.success("这台服务器还没有验证器同步，验证码已从登录上移除。")
+        }
+        return Result.failure(error)
+    }
+
+    private fun failureOf(result: Result<*>): Result<String?> {
+        val error = result.exceptionOrNull() ?: IllegalStateException("没有解除关联")
+        return Result.failure(error)
     }
 
     private fun donorFor(cipherId: String, secret: String?): AuthenticatorEntryView? {

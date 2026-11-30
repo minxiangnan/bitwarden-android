@@ -29,6 +29,10 @@ import com.x8bit.bitwarden.data.vault.repository.util.statusFor
  * Updates the given [UserStateJson] with the data from the [syncResponse] to return a new
  * [UserStateJson]. The original will be returned if the sync response does not match any accounts
  * in the [UserStateJson].
+ *
+ * Servers that omit `userDecryption` (Vaultwarden, and older Bitwarden servers) are not saying
+ * the account has no master password. The login token already recorded that, so those options
+ * are left as they are.
  */
 fun UserStateJson.toUpdatedUserStateJson(
     syncResponse: SyncResponseJson,
@@ -54,12 +58,7 @@ fun UserStateJson.toUpdatedUserStateJson(
                     masterPasswordUnlock = syncUserDecryption.masterPasswordUnlock,
                 )
         }
-        ?: profile
-            .userDecryptionOptions
-            ?.copy(
-                hasMasterPassword = false,
-                masterPasswordUnlock = null,
-            )
+        ?: profile.userDecryptionOptions
     val forcePasswordResetReason = syncProfile.getForcePasswordResetReason(
         userDecryptionOptions = userDecryptionOptions,
         previousForcePasswordResetReason = profile.forcePasswordResetReason,
