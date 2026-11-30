@@ -15,10 +15,8 @@ import com.bitwarden.ui.platform.components.icon.model.IconData
 import com.bitwarden.ui.platform.components.snackbar.model.BitwardenSnackbarData
 import com.bitwarden.ui.platform.manager.snackbar.SnackbarRelayManager
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
-import com.bitwarden.ui.platform.resource.BitwardenPlurals
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.Text
-import com.bitwarden.ui.util.asPluralsText
 import com.bitwarden.ui.util.asText
 import com.bitwarden.ui.util.concat
 import com.bitwarden.vault.CipherView
@@ -1895,12 +1893,15 @@ class VaultItemViewModelTest : BaseViewModelTest() {
                     ),
                     awaitItem(),
                 )
+                val content = loginState.viewState as VaultItemState.ViewState.Content
+                val login = content.type as VaultItemState.ViewState.Content.ItemType.Login
                 assertEquals(
                     loginState.copy(
-                        dialog = VaultItemState.DialogState.Generic(
-                            message = BitwardenPlurals.password_exposed.asPluralsText(
-                                quantity = breachCount,
-                                args = arrayOf(breachCount),
+                        viewState = content.copy(
+                            type = login.copy(
+                                passwordData = requireNotNull(login.passwordData).copy(
+                                    exposed = true,
+                                ),
                             ),
                         ),
                     ),
@@ -3967,6 +3968,7 @@ class VaultItemViewModelTest : BaseViewModelTest() {
             periodSeconds = 30,
             timeLeftSeconds = 30,
             verificationCode = "123456",
+            issuedAtMillis = 1698408000000,
         )
 
     private fun setupMockUri() {

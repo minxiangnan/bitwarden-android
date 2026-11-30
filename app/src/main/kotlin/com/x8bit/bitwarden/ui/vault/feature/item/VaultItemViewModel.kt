@@ -179,6 +179,7 @@ class VaultItemViewModel @AssistedInject constructor(
                         periodSeconds = it.periodSeconds,
                         timeLeftSeconds = it.timeLeftSeconds,
                         verificationCode = it.code,
+                        issuedAtMillis = it.issueTime,
                     )
                 }
                 VaultItemAction.Internal.VaultDataReceive(

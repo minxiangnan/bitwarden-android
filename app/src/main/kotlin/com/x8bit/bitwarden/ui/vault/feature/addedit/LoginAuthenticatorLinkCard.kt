@@ -3,6 +3,8 @@ package com.x8bit.bitwarden.ui.vault.feature.addedit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -119,6 +121,7 @@ fun LoginAuthenticatorLink(
  * The link card without a repository. Screenshots and the editor share this layout.
  */
 @Suppress("LongMethod")
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LoginAuthenticatorLinkCard(
     totp: String?,
@@ -159,7 +162,7 @@ fun LoginAuthenticatorLinkCard(
                 color = colors.text.primary,
             )
             if (canEdit) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = {
                         options = choices()
                         picking = true
@@ -174,15 +177,15 @@ fun LoginAuthenticatorLinkCard(
         } else {
             LinkedCode(totp = totp, username = username, itemName = itemName)
             if (canEdit) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = onOpen, enabled = true) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = onOpen) {
                         Text("在验证器中打开", color = colors.text.interaction)
                     }
                     TextButton(onClick = { replacing = true }) {
                         Text("更换", color = colors.text.interaction)
                     }
                     TextButton(onClick = { confirmUnlink = true }) {
-                        Text("解除关联", color = colors.text.interaction)
+                        Text("解除关联", color = colors.status.error)
                     }
                 }
             }
@@ -211,6 +214,9 @@ fun LoginAuthenticatorLinkCard(
     if (creating) {
         AlertDialog(
             onDismissRequest = { creating = false },
+            containerColor = colors.background.secondary,
+            titleContentColor = colors.text.primary,
+            textContentColor = colors.text.primary,
             title = { Text("新建验证码") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -246,6 +252,9 @@ fun LoginAuthenticatorLinkCard(
     if (confirmUnlink) {
         AlertDialog(
             onDismissRequest = { confirmUnlink = false },
+            containerColor = colors.background.secondary,
+            titleContentColor = colors.text.primary,
+            textContentColor = colors.text.primary,
             title = { Text("解除关联") },
             text = {
                 Text("登录不再使用这条验证码。验证器里的条目会保留。")
@@ -254,7 +263,7 @@ fun LoginAuthenticatorLinkCard(
                 TextButton(onClick = {
                     confirmUnlink = false
                     onUnlink()
-                }) { Text("解除关联", color = colors.text.interaction) }
+                }) { Text("解除关联", color = colors.status.error) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmUnlink = false }) {
@@ -276,6 +285,9 @@ private fun ChoiceDialog(
     val colors = BitwardenTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = colors.background.secondary,
+        titleContentColor = colors.text.primary,
+        textContentColor = colors.text.primary,
         title = { Text(title) },
         text = {
             Column {

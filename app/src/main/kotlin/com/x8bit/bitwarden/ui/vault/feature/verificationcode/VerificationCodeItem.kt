@@ -55,6 +55,7 @@ fun VaultVerificationCodeItem(
     cardStyle: CardStyle?,
     modifier: Modifier = Modifier,
     supportingLabel: String? = null,
+    issuedAtMillis: Long = 0L,
 ) {
     Row(
         modifier = modifier
@@ -102,7 +103,8 @@ fun VaultVerificationCodeItem(
         BitwardenCircularCountdownIndicator(
             timeLeftSeconds = timeLeftSeconds,
             periodSeconds = periodSeconds,
-            modifier = Modifier.size(size = 56.dp),
+            issuedAtMillis = issuedAtMillis,
+            modifier = Modifier.size(size = 48.dp),
         )
 
         if (!hideAuthCode) {

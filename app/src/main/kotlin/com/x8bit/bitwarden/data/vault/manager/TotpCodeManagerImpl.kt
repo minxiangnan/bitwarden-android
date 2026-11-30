@@ -85,7 +85,7 @@ class TotpCodeManagerImpl(
         return mutableCipherListViewVerificationCodeStateFlowMap.getOrPut(cipherListView) {
             // Define a per-item scope so that we can clear the Flow from the scope when it is
             // no longer needed.
-            val itemScope = CoroutineScope(dispatcherManager.unconfined)
+            val itemScope = CoroutineScope(dispatcherManager.default)
 
             flow<DataState<VerificationCodeItem?>> {
 
@@ -101,11 +101,11 @@ class TotpCodeManagerImpl(
                                 time = dateTime,
                             )
                             .onSuccess { response ->
-                                item = VerificationCodeItem(
+                                val period = response.period.toInt().coerceAtLeast(1)
+                                val next = VerificationCodeItem(
                                     code = response.code,
-                                    periodSeconds = response.period.toInt(),
-                                    timeLeftSeconds = response.period.toInt() -
-                                        time % response.period.toInt(),
+                                    periodSeconds = period,
+                                    timeLeftSeconds = period - time % period,
                                     issueTime = clock.millis(),
                                     uriLoginViewList = cipherListView.login?.uris,
                                     id = cipherId,
@@ -117,19 +117,13 @@ class TotpCodeManagerImpl(
                                     },
                                     orgUsesTotp = cipherListView.organizationUseTotp,
                                 )
+                                item = next
+                                emit(DataState.Loaded(next))
                             }
                             .onFailure {
                                 emit(DataState.Loaded(null))
                                 return@flow
                             }
-                    } else {
-                        item = item.copy(
-                            timeLeftSeconds = item.periodSeconds - (time % item.periodSeconds),
-                        )
-                    }
-
-                    item?.let {
-                        emit(DataState.Loaded(it))
                     }
                     delay(ONE_SECOND_MILLISECOND.milliseconds)
                 }

@@ -15,4 +15,5 @@ data class TotpCodeItemData(
     val periodSeconds: Int,
     val timeLeftSeconds: Int,
     val verificationCode: String,
+    val issuedAtMillis: Long = 0L,
 ) : Parcelable
