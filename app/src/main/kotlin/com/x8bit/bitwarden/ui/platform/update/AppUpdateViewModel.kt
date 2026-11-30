@@ -41,7 +41,9 @@ class AppUpdateViewModel @Inject constructor(
     private val abis: DeviceAbis,
     private val files: UpdateFiles,
     private val clock: Clock,
-) : BaseViewModel<AppUpdateState, AppUpdateEvent, AppUpdateAction>(AppUpdateState()) {
+) : BaseViewModel<AppUpdateState, AppUpdateEvent, AppUpdateAction>(
+    AppUpdateState(currentVersion = versionName.current()),
+) {
 
     private var downloadJob: Job? = null
     private var reportedPercent: Int = -1
@@ -62,6 +64,7 @@ class AppUpdateViewModel @Inject constructor(
             AppUpdateAction.DismissMessage -> handleDismissMessage()
             AppUpdateAction.OpenInstallSettings -> handleOpenInstallSettings()
             AppUpdateAction.DismissPermission -> handleDismissPermission()
+            AppUpdateAction.RetryCheck -> handleRetryCheck()
             AppUpdateAction.Internal.ManualCheck -> handleManualCheck()
             is AppUpdateAction.Internal.PromptReady -> handlePromptReady(action)
             is AppUpdateAction.Internal.Progress -> handleProgress(action)
@@ -83,7 +86,7 @@ class AppUpdateViewModel @Inject constructor(
             return
         }
         mutableStateFlow.update {
-            it.copy(showPrompt = false, downloading = true, progress = null, message = null)
+            it.copy(showPrompt = true, downloading = true, progress = null, message = null)
         }
         reportedPercent = -1
         downloadJob?.cancel()
@@ -110,6 +113,11 @@ class AppUpdateViewModel @Inject constructor(
 
     private fun handleDismissMessage() {
         mutableStateFlow.update { it.copy(message = null) }
+    }
+
+    private fun handleRetryCheck() {
+        mutableStateFlow.update { it.copy(message = null) }
+        viewModelScope.launch { check(manual = true) }
     }
 
     private fun handleOpenInstallSettings() {
@@ -144,14 +152,25 @@ class AppUpdateViewModel @Inject constructor(
 
     private fun handleDownloaded(action: AppUpdateAction.Internal.Downloaded) {
         mutableStateFlow.update {
-            it.copy(downloading = false, progress = null, downloadedFile = action.path)
+            it.copy(
+                showPrompt = false,
+                downloading = false,
+                progress = null,
+                downloadedFile = action.path,
+            )
         }
         startInstall(action.path)
     }
 
     private fun handleNotice(action: AppUpdateAction.Internal.Notice) {
         mutableStateFlow.update {
-            it.copy(downloading = false, progress = null, message = action.message)
+            val keepPrompt = it.offer != null && action.message != AppUpdateMessage.UP_TO_DATE
+            it.copy(
+                showPrompt = keepPrompt,
+                downloading = false,
+                progress = null,
+                message = action.message,
+            )
         }
     }
 
@@ -226,6 +245,7 @@ class AppUpdateViewModel @Inject constructor(
  * Dialogs the activity shows for an update.
  */
 data class AppUpdateState(
+    val currentVersion: String = "",
     val offer: UpdateOffer? = null,
     val showPrompt: Boolean = false,
     val downloading: Boolean = false,
@@ -292,6 +312,11 @@ sealed class AppUpdateAction {
      * Close the permission dialog and return to the update prompt.
      */
     data object DismissPermission : AppUpdateAction()
+
+    /**
+     * Run the check again after a failure that has no release to show.
+     */
+    data object RetryCheck : AppUpdateAction()
 
     /**
      * Results of work started by the view model.

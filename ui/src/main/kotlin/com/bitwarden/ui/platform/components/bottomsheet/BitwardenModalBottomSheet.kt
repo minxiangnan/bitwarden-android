@@ -64,6 +64,9 @@ fun BitwardenModalBottomSheet(
             WindowInsets(left = 0, top = 0, right = 0, bottom = 0)
         },
         shape = BitwardenTheme.shapes.bottomSheet,
+        containerColor = BitwardenTheme.colorScheme.background.secondary,
+        contentColor = BitwardenTheme.colorScheme.text.primary,
+        scrimColor = BitwardenTheme.colorScheme.background.scrim,
     ) {
         val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
         val animatedOnDismiss = sheetState.createAnimatedDismissAction(onDismiss = onDismiss)

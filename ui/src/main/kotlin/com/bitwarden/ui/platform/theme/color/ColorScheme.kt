@@ -46,7 +46,7 @@ val darkBitwardenColorScheme: BitwardenColorScheme = BitwardenColorScheme(
         foregroundReversed = ZhColor.darkPrimary,
     ),
     outlineButton = BitwardenColorScheme.OutlineButtonColors(
-        border = ZhColor.darkDivider,
+        border = ZhColor.darkOutline,
         borderDisabled = ZhColor.darkDivider,
         borderReversed = ZhColor.darkSurface,
         foreground = ZhColor.darkPrimary,
@@ -146,7 +146,7 @@ val lightBitwardenColorScheme: BitwardenColorScheme = BitwardenColorScheme(
         foregroundReversed = ZhColor.primaryText,
     ),
     outlineButton = BitwardenColorScheme.OutlineButtonColors(
-        border = ZhColor.divider,
+        border = ZhColor.outline,
         borderDisabled = ZhColor.divider,
         borderReversed = ZhColor.surface,
         foreground = ZhColor.primaryText,
@@ -375,6 +375,7 @@ private data object ZhColor {
     val darkMuted: Color = Color(color = 0xFFC4A894)
     val darkPrimary: Color = Color(color = 0xFFE08A6C)
     val darkDivider: Color = Color(color = 0xFF4E3B30)
+    val darkOutline: Color = Color(color = 0xFF8A7060)
     val darkError: Color = Color(color = 0xFFF0A8A0)
 }
 

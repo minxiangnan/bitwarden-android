@@ -39,6 +39,43 @@ class UpdatePromptDialogTest : BitwardenComposeTest() {
     }
 
     @Test
+    fun `captures download progress in light`() {
+        setContent(theme = AppTheme.LIGHT) {
+            UpdatePromptDialog(
+                currentVersion = "1.1.7",
+                version = "1.1.8",
+                notes = LONG_NOTES,
+                downloading = true,
+                progress = 0.42f,
+                onUpdate = {},
+                onLater = {},
+                onIgnore = {},
+            )
+        }
+        composeTestRule.waitForIdle()
+        assertActionsVisible()
+        saveDialog(name = "update-progress-light")
+    }
+
+    @Test
+    fun `captures a failed download in dark`() {
+        setContent(theme = AppTheme.DARK) {
+            UpdatePromptDialog(
+                currentVersion = "1.1.7",
+                version = "1.1.8",
+                notes = LONG_NOTES,
+                failure = AppUpdateMessage.FAILED,
+                onUpdate = {},
+                onLater = {},
+                onIgnore = {},
+            )
+        }
+        composeTestRule.waitForIdle()
+        assertActionsVisible()
+        saveDialog(name = "update-failed-dark")
+    }
+
+    @Test
     fun `expanded notes stay behind the action buttons`() {
         showPrompt(theme = AppTheme.LIGHT)
         composeTestRule.onNodeWithTag("UpdateExpand").performClick()
@@ -64,6 +101,7 @@ class UpdatePromptDialogTest : BitwardenComposeTest() {
     private fun showPrompt(theme: AppTheme) {
         setContent(theme = theme) {
             UpdatePromptDialog(
+                currentVersion = "1.1.7",
                 version = "1.1.8",
                 notes = LONG_NOTES,
                 onUpdate = {},
