@@ -304,6 +304,18 @@ MCP 会话接口是 `/api/mcp/status`、`/api/mcp/token`、`/api/mcp/token/enc`�
 | `com.minxiangnan.bitwarden.zh-x86.apk` | 46,216,671 | `268ed21a79597977676e96554b298380a21d824480b2bf2679a8a55a161dc672` |
 | `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,118,543 | `bcc9301c84cb3ad2bc84b4756953d06c0ebc0297d860fb6a2fdfce3d2a5821a9` |
 
+1.1.12 在密码库列表最上面加了可折叠的「类型」。里面按数量列出登录、通用密码、支付卡、身份、安全笔记和 SSH 密钥，没有条目的类型不显示。通用密码是笔记尾部 `zh.kind=generic` 的安全笔记，不再算进安全笔记。分组目录（`zh.totp.catalog`）不进入这些数量和列表。点一行打开对应的筛选列表。通用密码的编辑页有「主密码二次验证」。打开之后，查看、显示、复制和编辑都会先要求主密码，列表里也不再露出内容摘要。不会自动锁定，同步仍是实时的。版本号是 1.1.12（versionCode 25）。签名仍是 1.0.1 起的那把发布密钥。
+
+1.1.12：
+
+| APK | 大小 | SHA-256 |
+| --- | --- | --- |
+| `com.minxiangnan.bitwarden.zh-arm64-v8a.apk` | 46,506,733 | `db3214ad3fa26440c66e00e41d4afcd6be79be0302fc7538aa7e0ff9b1e86849` |
+| `com.minxiangnan.bitwarden.zh-armeabi-v7a.apk` | 43,385,671 | `89ba8ba16344c9ebd7cfe77607c8932eeb82822e45e69dd33bde89ea6e5deb55` |
+| `com.minxiangnan.bitwarden.zh-x86_64.apk` | 45,907,888 | `3a03d0eb05ccb94b5a40e23daeab58441c63b1ba3835e652345d40d2e13c261f` |
+| `com.minxiangnan.bitwarden.zh-x86.apk` | 46,307,651 | `e87f85c7d1965c424a7a2da3f6d9ab9f8d708064be26b288f1f1b277120e0845` |
+| `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,209,523 | `c881cc42571acd6b7a2a5c65806dba49a8bad08beeb2c4c0e64773a7fb016de1` |
+
 1.1.11 把验证码倒计时从整页刷新改成数字自己走。验证器列表不再每秒重算每一行，密码库条目和验证码列表的圆环也只刷新倒计时。生成验证码改在后台进行，只在窗口切换时更新。验证码列表补了稳定的列表键。溢出菜单和分组标签的点按区域至少 48dp，标签外观仍约 24dp。登录关联卡片的按钮会换行，解除关联用错误色，并且仍然要确认。关联对话框用奶油底。品红色标记改成赤陶。不会自动锁定，同步仍是实时的。版本号是 1.1.11（versionCode 24）。签名仍是 1.0.1 起的那把发布密钥。
 
 1.1.11：
