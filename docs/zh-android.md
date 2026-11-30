@@ -304,6 +304,18 @@ MCP 会话接口是 `/api/mcp/status`、`/api/mcp/token`、`/api/mcp/token/enc`�
 | `com.minxiangnan.bitwarden.zh-x86.apk` | 46,216,671 | `268ed21a79597977676e96554b298380a21d824480b2bf2679a8a55a161dc672` |
 | `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,118,543 | `bcc9301c84cb3ad2bc84b4756953d06c0ebc0297d860fb6a2fdfce3d2a5821a9` |
 
+1.1.13 拿掉了密码库里那块又高又占地方的「类型」。搜索按钮下面改成一排可以横滑的筛选标签，样式和验证器分组一样：全部、登录、通用密码、支付卡、身份、安全笔记、SSH 密钥，每种后面带数量。没有条目的类型不显示；如果库里只有一种类型，整排也不显示。选中是赤陶底，没选中是描边，大约 32dp 高。点一下就在当前列表里筛选，选择记在这台设备上，不上传。银行账户、驾照和护照有条目时仍会出现在这排末尾。通用密码的主密码二次验证还在。不会自动锁定，同步仍是实时的。版本号是 1.1.13（versionCode 26）。签名仍是 1.0.1 起的那把发布密钥。
+
+1.1.13：
+
+| APK | 大小 | SHA-256 |
+| --- | --- | --- |
+| `com.minxiangnan.bitwarden.zh-arm64-v8a.apk` | 46,511,709 | `c2e61971bbf7be6ed19545c16616862d444e37f00941c61b7db37dcf011b50c9` |
+| `com.minxiangnan.bitwarden.zh-armeabi-v7a.apk` | 43,390,647 | `d6d00e000d3faf2d10bb175c9ecab83532f225b52b1ae87f87c388cdd3c4b07a` |
+| `com.minxiangnan.bitwarden.zh-x86_64.apk` | 45,912,864 | `fb8d6c45a3a0b8c95b46f879bbf6238e8f3fb8dbaebf4f5336d534586adcace2` |
+| `com.minxiangnan.bitwarden.zh-x86.apk` | 46,312,627 | `4ada989ddbf1ddfd35bd22f6fbef3aabbc8fc312e87836735c3ac33f8ef9ab53` |
+| `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,214,499 | `8fe0b29363a89898054fab1355c4161de80b28903c4e42abf1887d19c870b28e` |
+
 1.1.12 在密码库列表最上面加了可折叠的「类型」。里面按数量列出登录、通用密码、支付卡、身份、安全笔记和 SSH 密钥，没有条目的类型不显示。通用密码是笔记尾部 `zh.kind=generic` 的安全笔记，不再算进安全笔记。分组目录（`zh.totp.catalog`）不进入这些数量和列表。点一行打开对应的筛选列表。通用密码的编辑页有「主密码二次验证」。打开之后，查看、显示、复制和编辑都会先要求主密码，列表里也不再露出内容摘要。不会自动锁定，同步仍是实时的。版本号是 1.1.12（versionCode 25）。签名仍是 1.0.1 起的那把发布密钥。
 
 1.1.12：
