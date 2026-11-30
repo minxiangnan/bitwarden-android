@@ -304,6 +304,18 @@ MCP 会话接口是 `/api/mcp/status`、`/api/mcp/token`、`/api/mcp/token/enc`�
 | `com.minxiangnan.bitwarden.zh-x86.apk` | 46,216,671 | `268ed21a79597977676e96554b298380a21d824480b2bf2679a8a55a161dc672` |
 | `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,118,543 | `bcc9301c84cb3ad2bc84b4756953d06c0ebc0297d860fb6a2fdfce3d2a5821a9` |
 
+1.1.16 查看和编辑条目时，登录密码、通用密码内容、卡号和安全码、隐藏自定义字段、SSH 私钥默认直接显示明文，眼睛仍可点一下藏起来。开了主密码二次验证的条目仍要先输入主密码，通过后才显示明文。密码库选项里新增「查看和编辑时默认显示密码」，默认打开，只存在这台设备上。明文用等宽字体，0 加下划线，O 和 I 用另一种颜色，l 加下划线，避免 0/O、1/l/I 看混。不会自动锁定，同步仍是实时的。版本号是 1.1.16（versionCode 29）。签名仍是 1.0.1 起的那把发布密钥。1.1.15 已经发布，所以这次没有改写 1.1.15。对 Vaultwarden 的整库增删改查模拟器矩阵这次仍没有跑。
+
+1.1.16：
+
+| APK | 大小 | SHA-256 |
+| --- | --- | --- |
+| `com.minxiangnan.bitwarden.zh-arm64-v8a.apk` | 46,522,517 | `f4cb6096254821ccc79891194b5e9129d9bcfc39c289592b8bcf168fc820c33c` |
+| `com.minxiangnan.bitwarden.zh-armeabi-v7a.apk` | 43,401,455 | `2f9121cb3bcf4047ca71482aa54c0c00a21972d48b83e02bc96888597b18690b` |
+| `com.minxiangnan.bitwarden.zh-x86_64.apk` | 45,923,672 | `774b9140318068ae7931cdb37d891c387367115298d109d238ccff21afec35dd` |
+| `com.minxiangnan.bitwarden.zh-x86.apk` | 46,323,435 | `1d54bd90fd1afa966f5fb6ee43fcc2e139c6ec15f7f65fc53d9ff7632d862116` |
+| `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,225,307 | `6d8824381bf893b1e89dc32296a63d0a04688d7ca30329b87d10e3f17147097f` |
+
 1.1.15 让保存失败时弹出服务器原话。以前密码库和文件夹保存如果返回的不是客户端认识的 `message` 字段，对话框只写「发生错误」。现在会读出 `Message`、`ValidationErrors`、`error_description` 和 `ErrorModel` 里的第一句。登录写回验证码、验证器保存也把这句带出来，不再只说「没有写回登录」。不会自动锁定，同步仍是实时的。版本号是 1.1.15（versionCode 28）。签名仍是 1.0.1 起的那把发布密钥。
 
 1.1.15：
