@@ -50,6 +50,7 @@ import com.x8bit.bitwarden.data.authenticator.link.withLoginLink
 import com.x8bit.bitwarden.data.authenticator.otp.toOtpAuthUri
 import com.x8bit.bitwarden.data.autofill.util.login
 import com.x8bit.bitwarden.data.platform.util.isActive
+import com.x8bit.bitwarden.data.platform.util.userFriendlyMessage
 import com.x8bit.bitwarden.data.vault.manager.model.GetCipherResult
 import com.x8bit.bitwarden.data.vault.repository.model.UpdateCipherResult
 import kotlinx.serialization.json.JsonObject
@@ -889,16 +890,23 @@ class AuthenticatorRepository @Inject constructor(
                 if (refreshAfter) refresh()
                 Result.success(Unit)
             },
-            onFailure = { error ->
-                if (error.httpStatusCode() == CONFLICT) {
-                    refresh()
-                    Result.failure(IllegalStateException("这条验证码刚在别的设备上改过，已重新加载，没有覆盖。"))
-                } else if (isOffline(error)) {
-                    Result.failure(IllegalStateException("当前离线，没有保存。"))
-                } else {
-                    Result.failure(error)
-                }
-            },
+            onFailure = { error -> saveFailure(error) },
+        )
+    }
+
+    private suspend fun saveFailure(error: Throwable): Result<Unit> {
+        if (error.httpStatusCode() == CONFLICT) {
+            refresh()
+            return Result.failure(
+                IllegalStateException("这条验证码刚在别的设备上改过，已重新加载，没有覆盖。"),
+            )
+        }
+        if (isOffline(error)) {
+            return Result.failure(IllegalStateException("当前离线，没有保存。"))
+        }
+        val text = error.userFriendlyMessage
+        return Result.failure(
+            if (text.isNullOrBlank()) error else IllegalStateException(text, error),
         )
     }
 
@@ -1024,10 +1032,13 @@ class AuthenticatorRepository @Inject constructor(
         val login = cipher.login ?: return Result.failure(IllegalStateException("找不到这条登录"))
         if (login.totp == uri) return Result.success(Unit)
         val updated = cipher.copy(login = login.copy(totp = uri))
-        return when (vaultRepository.updateCipher(cipherId, updated)) {
+        return when (val result = vaultRepository.updateCipher(cipherId, updated)) {
             UpdateCipherResult.Success -> Result.success(Unit)
             is UpdateCipherResult.Error -> Result.failure(
-                IllegalStateException("没有写回登录"),
+                IllegalStateException(
+                    result.errorMessage ?: "没有写回登录",
+                    result.error,
+                ),
             )
         }
     }

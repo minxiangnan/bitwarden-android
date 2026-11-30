@@ -24,6 +24,7 @@ import com.bitwarden.network.model.UpdateCipherCollectionsResponseJson
 import com.bitwarden.network.model.UpdateCipherResponseJson
 import com.bitwarden.network.model.toBitwardenError
 import com.bitwarden.network.util.NetworkErrorCode
+import com.bitwarden.network.util.failureKeepingMessage
 import com.bitwarden.network.util.isErrorCode
 import com.bitwarden.network.util.parseErrorBodyOrNull
 import com.bitwarden.network.util.toResult
@@ -85,13 +86,11 @@ internal class CiphersServiceImpl(
             .toResult()
             .map { CreateCipherResponseJson.Success(it) }
             .recoverCatching { throwable ->
-                throwable
-                    .toBitwardenError()
-                    .parseErrorBodyOrNull<CreateCipherResponseJson.Invalid>(
-                        code = NetworkErrorCode.BAD_REQUEST,
-                        json = json,
-                    )
-                    ?: throw throwable
+                val error = throwable.toBitwardenError()
+                error.parseErrorBodyOrNull<CreateCipherResponseJson.Invalid>(
+                    code = NetworkErrorCode.BAD_REQUEST,
+                    json = json,
+                ) ?: throw error.failureKeepingMessage(throwable)
             }
 
     override suspend fun createCipherInOrganization(
@@ -101,13 +100,11 @@ internal class CiphersServiceImpl(
         .toResult()
         .map { CreateCipherResponseJson.Success(it) }
         .recoverCatching { throwable ->
-            throwable
-                .toBitwardenError()
-                .parseErrorBodyOrNull<CreateCipherResponseJson.Invalid>(
-                    code = NetworkErrorCode.BAD_REQUEST,
-                    json = json,
-                )
-                ?: throw throwable
+            val error = throwable.toBitwardenError()
+            error.parseErrorBodyOrNull<CreateCipherResponseJson.Invalid>(
+                code = NetworkErrorCode.BAD_REQUEST,
+                json = json,
+            ) ?: throw error.failureKeepingMessage(throwable)
         }
 
     override suspend fun createAttachment(
@@ -179,13 +176,11 @@ internal class CiphersServiceImpl(
             .toResult()
             .map { UpdateCipherResponseJson.Success(cipher = it) }
             .recoverCatching { throwable ->
-                throwable
-                    .toBitwardenError()
-                    .parseErrorBodyOrNull<UpdateCipherResponseJson.Invalid>(
-                        code = NetworkErrorCode.BAD_REQUEST,
-                        json = json,
-                    )
-                    ?: throw throwable
+                val error = throwable.toBitwardenError()
+                error.parseErrorBodyOrNull<UpdateCipherResponseJson.Invalid>(
+                    code = NetworkErrorCode.BAD_REQUEST,
+                    json = json,
+                ) ?: throw error.failureKeepingMessage(throwable)
             }
 
     override suspend fun shareAttachment(

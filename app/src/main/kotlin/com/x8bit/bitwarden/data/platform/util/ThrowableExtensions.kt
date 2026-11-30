@@ -6,6 +6,8 @@ import androidx.annotation.RequiresApi
 import com.bitwarden.core.util.isBuildVersionAtLeast
 import com.bitwarden.network.exception.CookieRedirectException
 import com.bitwarden.network.exception.LocalNetworkAccessException
+import com.bitwarden.network.exception.ServerMessageException
+import com.bitwarden.network.util.serverErrorText
 
 /**
  * Returns a user-friendly error message if this [Throwable] is an allow-listed
@@ -13,9 +15,10 @@ import com.bitwarden.network.exception.LocalNetworkAccessException
  */
 val Throwable.userFriendlyMessage: String?
     get() = when (this) {
+        is ServerMessageException -> message
         is LocalNetworkAccessException -> message
         is CookieRedirectException -> message
-        else -> null
+        else -> serverErrorText() ?: (cause as? ServerMessageException)?.message
     }
 
 /**
