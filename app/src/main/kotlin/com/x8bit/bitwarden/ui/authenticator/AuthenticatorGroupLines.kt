@@ -113,7 +113,7 @@ private fun FilterChip(
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .alpha(if (faded) EMPTY_CHIP_ALPHA else 1f)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { this.selected = selected }

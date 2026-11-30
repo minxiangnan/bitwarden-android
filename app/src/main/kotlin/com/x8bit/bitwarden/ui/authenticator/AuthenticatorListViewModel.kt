@@ -11,6 +11,7 @@ import com.x8bit.bitwarden.data.authenticator.group.isGroupCatalog
 import com.x8bit.bitwarden.data.authenticator.group.readGroupCatalog
 import com.x8bit.bitwarden.data.authenticator.match.AuthenticatorSort
 import com.x8bit.bitwarden.data.authenticator.match.filterAuthenticatorEntries
+import com.x8bit.bitwarden.data.authenticator.model.AuthenticatorAlgorithm
 import com.x8bit.bitwarden.data.authenticator.model.AuthenticatorEntryView
 import com.x8bit.bitwarden.data.authenticator.model.AuthenticatorKind
 import com.x8bit.bitwarden.data.authenticator.order.TotpOrderSlot
@@ -95,12 +96,6 @@ class AuthenticatorListViewModel @AssistedInject constructor(
                     repository.consumeScanNotice()
                     sendAction(AuthenticatorListAction.ShowMessage(message))
                 }
-            }
-        }
-        viewModelScope.launch {
-            while (true) {
-                delay(TICK_MS)
-                sendAction(AuthenticatorListAction.Internal.Tick)
             }
         }
     }
@@ -188,7 +183,7 @@ class AuthenticatorListViewModel @AssistedInject constructor(
                 snapshot = action.snapshot
                 rebuild()
             }
-            AuthenticatorListAction.Internal.Tick -> rebuild()
+            AuthenticatorListAction.Internal.Tick -> Unit
             is AuthenticatorListAction.Internal.CodeCopied -> {
                 val nonce = state.copiedNonce + 1
                 mutableStateFlow.update { it.copy(copiedId = action.id, copiedNonce = nonce) }
@@ -373,11 +368,15 @@ class AuthenticatorListViewModel @AssistedInject constructor(
                 AuthenticatorKind.HOTP -> "HOTP"
                 AuthenticatorKind.TOTP -> ""
             },
+            secret = secret,
+            algorithm = algorithm,
+            digits = digits,
+            otpKind = kind,
+            counter = counter,
         )
     }
 
     private companion object {
-        const val TICK_MS: Long = 1_000
         const val COPY_FEEDBACK_MS: Long = 1_500
     }
 }
@@ -398,6 +397,11 @@ data class AuthenticatorRow(
     val groupId: String? = null,
     val linkedLoginId: String? = null,
     val kindLabel: String,
+    val secret: String = "",
+    val algorithm: AuthenticatorAlgorithm = AuthenticatorAlgorithm.SHA1,
+    val digits: Int = 6,
+    val otpKind: AuthenticatorKind = AuthenticatorKind.TOTP,
+    val counter: Long = 0,
 )
 
 /**

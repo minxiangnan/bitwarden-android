@@ -327,6 +327,7 @@ private fun TotpField(
                 BitwardenCircularCountdownIndicator(
                     timeLeftSeconds = totpCodeItemData.timeLeftSeconds,
                     periodSeconds = totpCodeItemData.periodSeconds,
+                    issuedAtMillis = totpCodeItemData.issuedAtMillis,
                 )
                 BitwardenStandardIconButton(
                     vectorIconRes = BitwardenDrawable.ic_copy,

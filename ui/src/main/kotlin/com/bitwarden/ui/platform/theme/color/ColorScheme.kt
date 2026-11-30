@@ -435,6 +435,6 @@ private data object PrimitiveColors {
     val orange800: Color = Color(color = 0xFF8A2203)
     val orange950: Color = Color(color = 0xFF441600)
 
-    val pink100: Color = Color(color = 0xFFC01176)
-    val pink200: Color = Color(color = 0xFFFF8FD0)
+    val pink100: Color = Color(color = 0xFFC2552D)
+    val pink200: Color = Color(color = 0xFFE08A6C)
 }

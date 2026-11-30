@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -27,9 +28,11 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,6 +65,12 @@ import androidx.compose.ui.unit.sp
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.platform.theme.BitwardenTheme
 import com.x8bit.bitwarden.data.authenticator.match.matchRanges
+import com.x8bit.bitwarden.data.authenticator.model.AuthenticatorKind
+import com.x8bit.bitwarden.data.authenticator.otp.formatAuthenticatorCode
+import com.x8bit.bitwarden.data.authenticator.otp.secondsRemaining
+import com.x8bit.bitwarden.data.authenticator.otp.steamCode
+import com.x8bit.bitwarden.data.authenticator.otp.totpCode
+import kotlinx.coroutines.delay
 
 internal const val AUTHENTICATOR_URGENT_SECONDS = 5
 private const val COUNTDOWN_MILLIS = 1_000
@@ -162,25 +171,61 @@ internal fun AuthenticatorIdentity(
  * The next code sits on the seconds line and extends left, so the row does not grow.
  */
 @Composable
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 internal fun AuthenticatorCode(
     row: AuthenticatorRow,
     trash: Boolean,
     urgent: Boolean,
 ) {
+    val live = !trash && row.secret.isNotBlank() && row.otpKind != AuthenticatorKind.HOTP
+    var tick by remember(row.id, row.secret, row.period, row.otpKind) { mutableIntStateOf(0) }
+    LaunchedEffect(live, row.id, row.secret, row.period) {
+        if (!live) return@LaunchedEffect
+        while (true) {
+            delay(COUNTDOWN_MILLIS.toLong())
+            tick += 1
+        }
+    }
+    val now = remember(tick, live) { if (live) System.currentTimeMillis() else 0L }
+    val period = row.period.coerceAtLeast(1)
+    val seconds = if (live) secondsRemaining(now, period) else row.seconds
+    val shownUrgent = if (live) seconds in 1..AUTHENTICATOR_URGENT_SECONDS else urgent
+    val shownCode = if (!live) {
+        row.code
+    } else if (row.otpKind == AuthenticatorKind.STEAM) {
+        steamCode(row.secret, now)?.let(::formatAuthenticatorCode).orEmpty()
+    } else {
+        totpCode(row.secret, now, period, row.digits, row.algorithm)
+            ?.let(::formatAuthenticatorCode)
+            .orEmpty()
+    }
+    val shownNext = if (!live) {
+        row.nextCode
+    } else if (row.otpKind == AuthenticatorKind.TOTP && shownUrgent) {
+        totpCode(
+            secret = row.secret,
+            nowMs = now + period * COUNTDOWN_MILLIS,
+            period = period,
+            digits = row.digits,
+            algorithm = row.algorithm,
+        )?.let(::formatAuthenticatorCode)
+    } else {
+        null
+    }
     val codeStyle = authenticatorCodeStyle()
     val columnWidth = MeasuredWidth(CODE_COLUMN_SAMPLE, codeStyle)
-    val showClock = !trash && row.seconds > 0
-    val secondsText = row.seconds.toString()
+    val showClock = !trash && seconds > 0
+    val secondsText = seconds.toString()
     val secondsWidth = MeasuredWidth(secondsText, secondsStyle())
     val codeColor = BitwardenTheme.colorScheme.run {
-        if (urgent) status.error else icon.secondary
+        if (shownUrgent) status.error else icon.secondary
     }
     val secondsColor = BitwardenTheme.colorScheme.run {
-        if (urgent) status.error else text.secondary
+        if (shownUrgent) status.error else text.secondary
     }
     Column(modifier = Modifier.width(columnWidth)) {
         Text(
-            text = row.code.ifBlank { "—" },
+            text = shownCode.ifBlank { "—" },
             style = codeStyle,
             color = codeColor,
             textAlign = TextAlign.End,
@@ -190,15 +235,15 @@ internal fun AuthenticatorCode(
         )
         if (showClock) {
             CountdownBar(
-                seconds = row.seconds,
-                period = row.period,
+                seconds = seconds,
+                period = period,
                 modifier = Modifier.padding(top = CODE_BLOCK_GAP_DP.dp).fillMaxWidth(),
             )
             Box(modifier = Modifier.padding(top = CODE_BLOCK_GAP_DP.dp).fillMaxWidth()) {
-                if (urgent && row.nextCode != null) {
+                if (shownUrgent && shownNext != null) {
                     Text(
                         text = stringResource(BitwardenString.zh_authenticator_next) +
-                            " " + row.nextCode,
+                            " " + shownNext,
                         style = secondsStyle(),
                         color = BitwardenTheme.colorScheme.text.secondary,
                         maxLines = 1,
@@ -304,22 +349,24 @@ private fun HighlightedLine(
 internal fun AuthenticatorOverflowButton(onClick: () -> Unit) {
     val description = stringResource(BitwardenString.zh_authenticator_more)
     val color = BitwardenTheme.colorScheme.icon.secondary
-    Canvas(
+    Box(
         modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp)
-            .size(18.dp)
             .semantics { contentDescription = description }
             .testTag("AuthenticatorOverflow"),
+        contentAlignment = Alignment.Center,
     ) {
-        val radius = OVERFLOW_DOT_RADIUS_DP.dp.toPx()
-        val centerX = size.width / 2f
-        listOf(OVERFLOW_DOT_TOP, OVERFLOW_DOT_MIDDLE, OVERFLOW_DOT_BOTTOM).forEach { fraction ->
-            drawCircle(
-                color = color,
-                radius = radius,
-                center = Offset(centerX, size.height * fraction),
-            )
+        Canvas(modifier = Modifier.size(18.dp)) {
+            val radius = OVERFLOW_DOT_RADIUS_DP.dp.toPx()
+            val centerX = size.width / 2f
+            listOf(OVERFLOW_DOT_TOP, OVERFLOW_DOT_MIDDLE, OVERFLOW_DOT_BOTTOM).forEach { fraction ->
+                drawCircle(
+                    color = color,
+                    radius = radius,
+                    center = Offset(centerX, size.height * fraction),
+                )
+            }
         }
     }
 }

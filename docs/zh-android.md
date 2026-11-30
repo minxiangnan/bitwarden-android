@@ -304,6 +304,18 @@ MCP 会话接口是 `/api/mcp/status`、`/api/mcp/token`、`/api/mcp/token/enc`�
 | `com.minxiangnan.bitwarden.zh-x86.apk` | 46,216,671 | `268ed21a79597977676e96554b298380a21d824480b2bf2679a8a55a161dc672` |
 | `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,118,543 | `bcc9301c84cb3ad2bc84b4756953d06c0ebc0297d860fb6a2fdfce3d2a5821a9` |
 
+1.1.11 把验证码倒计时从整页刷新改成数字自己走。验证器列表不再每秒重算每一行，密码库条目和验证码列表的圆环也只刷新倒计时。生成验证码改在后台进行，只在窗口切换时更新。验证码列表补了稳定的列表键。溢出菜单和分组标签的点按区域至少 48dp，标签外观仍约 24dp。登录关联卡片的按钮会换行，解除关联用错误色，并且仍然要确认。关联对话框用奶油底。品红色标记改成赤陶。不会自动锁定，同步仍是实时的。版本号是 1.1.11（versionCode 24）。签名仍是 1.0.1 起的那把发布密钥。
+
+1.1.11：
+
+| APK | 大小 | SHA-256 |
+| --- | --- | --- |
+| `com.minxiangnan.bitwarden.zh-arm64-v8a.apk` | 46,497,149 | `2b686a2c8e5df847c75062ce7448eb09801c575542776d978460707ec5a784d9` |
+| `com.minxiangnan.bitwarden.zh-armeabi-v7a.apk` | 43,376,087 | `adfcf5f5a149f4d42741e52185beecac33a6c4c8a2e00c1e21574bc108ac17a3` |
+| `com.minxiangnan.bitwarden.zh-x86_64.apk` | 45,898,304 | `92426be6adbbed3ed83158ba39d86c81d90d3b99e37bfcdd8b5b06bd016c5b20` |
+| `com.minxiangnan.bitwarden.zh-x86.apk` | 46,298,067 | `ba23b8cff38a0e6f44d79704069ab40f5a3e12ce801ff5ba052f7b36c482fffa` |
+| `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,199,939 | `717b56a316716f9c87ff2199fe04884ca8e80cebfcf6f0d0107be9564a539382` |
+
 1.1.10 把登录里的验证器密钥改成和验证器双向关联，规则与浏览器扩展 1.3.13 的 `docs/zh-authenticator-link.md` 相同。带可用密钥的登录会出现在验证器列表里，标「已关联登录」，点一下回到那条登录。密钥相同，或笔记尾部写了 `zh.totp.login` 的独立验证器条目会藏起来，不删除。在验证器里改名称或密钥会写回 `login.totp`。登录编辑页改成关联卡片：可以「从验证器选择」，或扫码、粘贴「新建」，名称默认用账号。已关联时只读显示验证码和倒计时，可以复制、在验证器中打开、更换或解除关联。解除关联要再确认一次，验证器条目还在。一条验证器只绑一条登录。版本号是 1.1.10（versionCode 23）。签名仍是 1.0.1 起的那把发布密钥。
 
 1.1.10：

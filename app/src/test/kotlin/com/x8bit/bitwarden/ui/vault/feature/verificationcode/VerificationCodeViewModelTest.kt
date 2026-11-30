@@ -695,6 +695,7 @@ class VerificationCodeViewModelTest : BaseViewModelTest() {
                     supportingLabel = cipherView.login?.username,
                     periodSeconds = 30,
                     timeLeftSeconds = 30,
+                    issuedAtMillis = 1698408000000,
                     startIcon = cipherView.login?.uris.toLoginIconData(
                         isIconLoadingDisabled = initialState.isIconLoadingDisabled,
                         baseIconUrl = initialState.baseIconUrl,
@@ -716,6 +717,7 @@ class VerificationCodeViewModelTest : BaseViewModelTest() {
                     supportingLabel = cipherView.login?.username,
                     periodSeconds = 30,
                     timeLeftSeconds = 30,
+                    issuedAtMillis = 1698408000000,
                     startIcon = cipherView.login?.uris.toLoginIconData(
                         isIconLoadingDisabled = initialState.isIconLoadingDisabled,
                         baseIconUrl = initialState.baseIconUrl,

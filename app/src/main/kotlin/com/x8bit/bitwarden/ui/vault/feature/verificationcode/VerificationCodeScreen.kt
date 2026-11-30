@@ -229,13 +229,17 @@ private fun VerificationCodeContent(
             Spacer(modifier = Modifier.height(height = 8.dp))
         }
 
-        itemsIndexed(items) { index, it ->
+        itemsIndexed(
+            items = items,
+            key = { _, item -> item.id },
+        ) { index, it ->
             VaultVerificationCodeItem(
                 startIcon = it.startIcon,
                 label = it.label,
                 supportingLabel = it.supportingLabel,
                 timeLeftSeconds = it.timeLeftSeconds,
                 periodSeconds = it.periodSeconds,
+                issuedAtMillis = it.issuedAtMillis,
                 authCode = it.authCode,
                 hideAuthCode = it.hideAuthCode,
                 onCopyClick = { onCopyClick(it.authCode) },

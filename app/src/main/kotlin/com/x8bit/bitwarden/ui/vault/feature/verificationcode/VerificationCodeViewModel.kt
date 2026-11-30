@@ -358,6 +358,7 @@ class VerificationCodeViewModel @Inject constructor(
                                 supportingLabel = item.username,
                                 periodSeconds = item.periodSeconds,
                                 timeLeftSeconds = item.timeLeftSeconds,
+                                issuedAtMillis = item.issueTime,
                                 startIcon = item.uriLoginViewList.toLoginIconData(
                                     baseIconUrl = state.baseIconUrl,
                                     isIconLoadingDisabled = state.isIconLoadingDisabled,
@@ -490,6 +491,7 @@ data class VerificationCodeDisplayItem(
     val authCode: String,
     val hideAuthCode: Boolean,
     val startIcon: IconData = IconData.Local(BitwardenDrawable.ic_globe),
+    val issuedAtMillis: Long = 0L,
 ) : Parcelable
 
 /**
