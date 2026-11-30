@@ -310,11 +310,11 @@ MCP 会话接口是 `/api/mcp/status`、`/api/mcp/token`、`/api/mcp/token/enc`�
 
 | APK | 大小 | SHA-256 |
 | --- | --- | --- |
-| `com.minxiangnan.bitwarden.zh-arm64-v8a.apk` | 46,435,105 | `7d710e59ae694538c5d59f5acdca5f34924f19baa2beb60c0b00c4ee08104147` |
-| `com.minxiangnan.bitwarden.zh-armeabi-v7a.apk` | 43,314,043 | `5a71d9f3ae4207bffd46ccd25020d6bcb88e336b6e5f3ca2a75fd63290dba9db` |
-| `com.minxiangnan.bitwarden.zh-x86_64.apk` | 45,836,260 | `7f52fd83bef1c08b2cd52642c16edd4d2fb46b2ad374e60f5b9d0f111f8da45e` |
-| `com.minxiangnan.bitwarden.zh-x86.apk` | 46,236,023 | `84a3a5f0f4d03cee538b6b9fd104ed3e523f9540ad17e532c232ada12a443ac2` |
-| `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,137,895 | `3be8e11788c684d6519e2007959725daa140b38c111e4f2d3eadb9af816e9840` |
+| `com.minxiangnan.bitwarden.zh-arm64-v8a.apk` | 46,448,737 | `80fbaa94565633af6f6721f2424dc9d27048013be2dc072f5177a160bac93010` |
+| `com.minxiangnan.bitwarden.zh-armeabi-v7a.apk` | 43,327,675 | `863ec3b609188259dd2cc1fc3b7e3769381b158794eeb4118d6f53c6a138b7e6` |
+| `com.minxiangnan.bitwarden.zh-x86_64.apk` | 45,849,892 | `34733fcf7c197ee9511887f2d95eb704de094d68947b9c2e1e866611eb14ddc2` |
+| `com.minxiangnan.bitwarden.zh-x86.apk` | 46,249,655 | `2447acec2ea29d5a8c282df336d99ddae7ec6302492bf3e2da921f2648e2869f` |
+| `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,151,527 | `8eb5e6703a6fdcd5c22b60eb58096b2972f346bc96224a770e7ed77181a0060e` |
 
 1.1.7 的底部导航是密码库、验证器、生成器、设置。验证器在第二位，图标和选中态不变，返回、深链接和上次打开的页面仍按各自的页面栈工作。条目的 ⋮ 菜单只留「移动到分组」，点开后底部列出其他分组，不含当前分组；已经在分组里时还有「移出分组」，分组多时可以滚动。新建菜单增加「通用密码」：名称、可显示或隐藏的多行内容、可选文件夹。它仍是安全笔记（type 2）。`minxiangnan/bitwarden-clients` 的 `docs/zh-generic-password.md` 当时还不在主分支或打开的 PR 里，所以内容写在 notes，尾部是 `[[bwmeta:1]]{"zh.kind":"generic"}`，未知键保留。普通安全笔记没有这个标记，显示和复制都不变。列表用钥匙图标，名称下面是内容摘要，点「复制全文」会复制去掉尾部后的全文，并在顶部弹出「已复制」。登录和编辑页的输入框有暖色描边，只有焦点或悬停才是赤陶；密码圆点和图标是深棕。泄露检查出次数大于 0 时，对话框改成琥珀色「存在风险的密码 / 立即更改」。文件夹在没选中时显示「无文件夹」，箭头用主题色。插图里残留的青色改成暖灰。验证器的纵向折叠分组改成搜索框下面一排可以横滑的标签。「全部 N」、各个分组的名称和数量、「未分组 N」排在一行。选中是赤陶填充，没选中是描边，没有黑色。空分组仍然显示，只是淡一些。默认是「全部」，下面的验证码直接平铺。点一个分组只显示那一组，这个选择记在本机，重启和切换页面后还在。行尾的「编辑」打开分组管理，新建、重命名、排序和删除都还在，删除仍要确认两次，条目回到未分组。长按可以在「全部」里调整总顺序，也可以在单个分组里按该组的相邻条目调整顺序。存储格式没变：`zh.totp.group`、`zh.totp.order` 和分组目录记录，和扩展互通。没有命名分组时不显示这排标签，列表保持平铺。色板不变。版本号是 1.1.7（versionCode 20）。签名仍是 1.0.1 起的那把发布密钥。
 
