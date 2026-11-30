@@ -30,7 +30,7 @@ class VaultUnlockedNavBarViewModel @Inject constructor(
     policyManager: PolicyManager,
 ) : BaseViewModel<VaultUnlockedNavBarState, VaultUnlockedNavBarEvent, VaultUnlockedNavBarAction>(
     initialState = VaultUnlockedNavBarState(
-        vaultNavBarLabelRes = BitwardenString.my_vault,
+        vaultNavBarLabelRes = BitwardenString.vault,
         notificationState = VaultUnlockedNavBarNotificationState(
             settingsTabNotificationCount = 0,
         ),
@@ -173,7 +173,7 @@ class VaultUnlockedNavBarViewModel @Inject constructor(
             ?.organizations
             ?.isNotEmpty()
             ?: false
-        val vaultRes = if (hasOrganizations) BitwardenString.vaults else BitwardenString.my_vault
+        val vaultRes = if (hasOrganizations) BitwardenString.vaults else BitwardenString.vault
         mutableStateFlow.update {
             it.copy(vaultNavBarLabelRes = vaultRes)
         }

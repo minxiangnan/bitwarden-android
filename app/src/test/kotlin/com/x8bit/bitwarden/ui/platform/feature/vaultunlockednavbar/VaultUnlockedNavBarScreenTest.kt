@@ -21,6 +21,7 @@ import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -305,6 +306,31 @@ class VaultUnlockedNavBarScreenTest : BitwardenComposeTest() {
         mutableStateFlow.update { it.copy(areSendsDisabled = true) }
 
         composeTestRule.onNodeWithText(text = "Send").assertDoesNotExist()
+    }
+
+    @Test
+    fun `tabs read vault authenticator generator settings from left to right`() {
+        mutableStateFlow.update {
+            it.copy(
+                vaultNavBarLabelRes = BitwardenString.vault,
+                areSendsDisabled = true,
+            )
+        }
+
+        assertLeftToRight("Vault", "验证器", "Generator", "Settings")
+        composeTestRule.onNodeWithText(text = "Send").assertDoesNotExist()
+    }
+
+    @Test
+    fun `send stays after settings when it is shown`() {
+        assertLeftToRight("My vault", "验证器", "Generator", "Settings", "Send")
+    }
+
+    private fun assertLeftToRight(vararg labels: String) {
+        val lefts = labels.map { label ->
+            composeTestRule.onNodeWithText(text = label).fetchSemanticsNode().boundsInRoot.left
+        }
+        assertTrue(lefts.zipWithNext().all { (previous, next) -> previous < next })
     }
 
     @Suppress("MaxLineLength")
