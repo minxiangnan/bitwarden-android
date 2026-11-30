@@ -1281,16 +1281,16 @@ class VaultScreenTest : BitwardenComposeTest() {
     fun `clicking a section header should send SectionHeaderClick with the correct section`() {
         mutableStateFlow.update {
             it.copy(
-                viewState = DEFAULT_CONTENT_VIEW_STATE.copy(loginItemsCount = 1),
+                viewState = DEFAULT_CONTENT_VIEW_STATE.copy(totpItemsCount = 1),
             )
         }
 
         composeTestRule
-            .onNodeWithText("TYPES")
+            .onNodeWithText("TOTP")
             .performScrollTo()
             .performClick()
 
-        verify { viewModel.trySendAction(VaultAction.SectionHeaderClick(VaultSection.TYPES)) }
+        verify { viewModel.trySendAction(VaultAction.SectionHeaderClick(VaultSection.TOTP)) }
     }
 
     @Test
@@ -1332,7 +1332,6 @@ class VaultScreenTest : BitwardenComposeTest() {
         val sectionContentLabels = listOf(
             "Verification codes",
             "Favorite Item",
-            "Login",
             "Test Folder",
             "No Folder Item",
             "Test Collection",
@@ -1350,7 +1349,6 @@ class VaultScreenTest : BitwardenComposeTest() {
         listOf(
             "TOTP",
             "FAVORITES",
-            "TYPES",
             "MY FOLDERS",
             "NO FOLDER",
             "SHARED FOLDERS",
@@ -2301,37 +2299,75 @@ class VaultScreenTest : BitwardenComposeTest() {
 
     @Test
     fun `login item count should update according to state`() {
-        val rowText = "Login"
         mutableStateFlow.update {
             it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE)
         }
-        composeTestRule.onNodeWithText(rowText).assertDoesNotExist()
+        composeTestRule.onNodeWithTag("VaultTypeChips").assertDoesNotExist()
 
-        val count = 45
+        mutableStateFlow.update {
+            it.copy(
+                viewState = DEFAULT_CONTENT_VIEW_STATE.copy(loginItemsCount = 45),
+            )
+        }
+        composeTestRule.onNodeWithTag("VaultTypeChips").assertDoesNotExist()
+
         mutableStateFlow.update {
             it.copy(
                 viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
-                    loginItemsCount = count,
+                    loginItemsCount = 45,
+                    cardItemsCount = 1,
+                ),
+            )
+        }
+        composeTestRule.onNodeWithText("Login 45").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Card 1").assertIsDisplayed()
+        composeTestRule.onNodeWithText("全部 46").assertIsDisplayed()
+    }
+
+    @Test
+    fun `clicking a login chip should filter in place`() {
+        mutableStateFlow.update {
+            it.copy(
+                viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
+                    loginItemsCount = 1,
+                    cardItemsCount = 1,
                 ),
             )
         }
 
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
-        composeTestRule.onNodeWithText(rowText).assertTextEquals(rowText, count.toString())
+        composeTestRule.onNodeWithText("Login 1").performClick()
+        verify {
+            viewModel.trySendAction(VaultAction.VaultTypeFilterClick(VaultTypeFilter.LOGIN))
+        }
     }
 
     @Test
-    fun `clicking a login item should send LoginGroupClick action`() {
-        val rowText = "Login"
+    fun `a selected type chip shows only matching items`() {
+        val login = VaultState.ViewState.VaultItem.Login(
+            id = "login-1",
+            name = "Work mail".asText(),
+            username = "a@b.c".asText(),
+            overflowOptions = persistentListOf(),
+            shouldShowMasterPasswordReprompt = false,
+            hasDecryptionError = false,
+        )
         mutableStateFlow.update {
-            it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE.copy(loginItemsCount = 1))
+            it.copy(
+                vaultTypeFilter = VaultTypeFilter.LOGIN.storageValue,
+                viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
+                    loginItemsCount = 1,
+                    cardItemsCount = 1,
+                    favoriteItems = listOf(
+                        login.copy(id = "card-fav", name = "Hidden card".asText()),
+                    ),
+                    filteredItems = listOf(login),
+                ),
+            )
         }
 
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
-        composeTestRule.onNodeWithText(rowText).performClick()
-        verify {
-            viewModel.trySendAction(VaultAction.LoginGroupClick)
-        }
+        composeTestRule.onNodeWithText("Work mail").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Hidden card").assertDoesNotExist()
+        composeTestRule.onNodeWithText("FAVORITES").assertDoesNotExist()
     }
 
     @Test
@@ -2339,6 +2375,7 @@ class VaultScreenTest : BitwardenComposeTest() {
         mutableStateFlow.update { state ->
             state.copy(
                 viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
+                    loginItemsCount = 1,
                     cardItemsCount = 1,
                     showCardGroup = true,
                     showBankAccountGroup = false,
@@ -2348,14 +2385,12 @@ class VaultScreenTest : BitwardenComposeTest() {
             )
         }
 
-        composeTestRule
-            .onNodeWithText("Card")
-            .performScrollTo()
-            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("Card 1").assertIsDisplayed()
 
         mutableStateFlow.update { state ->
             state.copy(
                 viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
+                    loginItemsCount = 1,
                     cardItemsCount = 0,
                     showCardGroup = false,
                     showBankAccountGroup = false,
@@ -2365,113 +2400,117 @@ class VaultScreenTest : BitwardenComposeTest() {
             )
         }
 
-        composeTestRule
-            .onNodeWithText("Card")
-            .assertIsNotDisplayed()
+        composeTestRule.onNodeWithText("Card 1").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("VaultTypeChips").assertDoesNotExist()
     }
 
     @Test
     fun `card item count should update according to state`() {
-        val rowText = "Card"
         mutableStateFlow.update {
             it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE)
         }
-        composeTestRule.onNodeWithText(rowText).assertDoesNotExist()
+        composeTestRule.onNodeWithText("Card 3").assertDoesNotExist()
 
-        val count = 3
         mutableStateFlow.update {
             it.copy(
                 viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
-                    cardItemsCount = count,
+                    loginItemsCount = 1,
+                    cardItemsCount = 3,
                 ),
             )
         }
 
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
-        composeTestRule.onNodeWithText(rowText).assertTextEquals(rowText, count.toString())
+        composeTestRule.onNodeWithText("Card 3").assertIsDisplayed()
     }
 
     @Test
-    fun `clicking a card item should send CardGroupClick action`() {
-        val rowText = "Card"
+    fun `clicking a card chip should send VaultTypeFilterClick`() {
         mutableStateFlow.update {
-            it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE.copy(cardItemsCount = 1))
+            it.copy(
+                viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
+                    loginItemsCount = 1,
+                    cardItemsCount = 1,
+                ),
+            )
         }
 
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
-        composeTestRule.onNodeWithText(rowText).performClick()
+        composeTestRule.onNodeWithText("Card 1").performClick()
         verify {
-            viewModel.trySendAction(VaultAction.CardGroupClick)
+            viewModel.trySendAction(VaultAction.VaultTypeFilterClick(VaultTypeFilter.CARD))
         }
     }
 
     @Test
     fun `identity item count should update according to state`() {
-        val rowText = "Identity"
         mutableStateFlow.update {
             it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE)
         }
-        composeTestRule.onNodeWithText(rowText).assertDoesNotExist()
+        composeTestRule.onNodeWithText("Identity 14").assertDoesNotExist()
 
-        val count = 14
         mutableStateFlow.update {
             it.copy(
                 viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
-                    identityItemsCount = count,
+                    loginItemsCount = 1,
+                    identityItemsCount = 14,
                 ),
             )
         }
 
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
-        composeTestRule.onNodeWithText(rowText).assertTextEquals(rowText, count.toString())
+        composeTestRule.onNodeWithText("Identity 14").performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun `clicking an identity item should send IdentityGroupClick action`() {
-        val rowText = "Identity"
+    fun `clicking an identity chip should send VaultTypeFilterClick`() {
         mutableStateFlow.update {
-            it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE.copy(identityItemsCount = 1))
+            it.copy(
+                viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
+                    loginItemsCount = 1,
+                    identityItemsCount = 1,
+                ),
+            )
         }
 
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
-        composeTestRule.onNodeWithText(rowText).performClick()
+        composeTestRule.onNodeWithText("Identity 1").performScrollTo().performClick()
         verify {
-            viewModel.trySendAction(VaultAction.IdentityGroupClick)
+            viewModel.trySendAction(VaultAction.VaultTypeFilterClick(VaultTypeFilter.IDENTITY))
         }
     }
 
     @Test
     fun `secure note item count should update according to state`() {
-        val rowText = "Secure note"
         mutableStateFlow.update {
             it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE)
         }
-        composeTestRule.onNodeWithText(rowText).assertDoesNotExist()
+        composeTestRule.onNodeWithText("Secure note 7").assertDoesNotExist()
 
-        val count = 7
         mutableStateFlow.update {
             it.copy(
                 viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
-                    secureNoteItemsCount = count,
+                    loginItemsCount = 1,
+                    secureNoteItemsCount = 7,
                 ),
             )
         }
 
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
-        composeTestRule.onNodeWithText(rowText).assertTextEquals(rowText, count.toString())
+        composeTestRule.onNodeWithText("Secure note 7").performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun `clicking a secure note item should send SecureNoteGroupClick action`() {
-        val rowText = "Secure note"
+    fun `clicking a secure note chip should send VaultTypeFilterClick`() {
         mutableStateFlow.update {
-            it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE.copy(secureNoteItemsCount = 1))
+            it.copy(
+                viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
+                    loginItemsCount = 1,
+                    secureNoteItemsCount = 1,
+                ),
+            )
         }
 
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
-        composeTestRule.onNodeWithText(rowText).performClick()
+        composeTestRule.onNodeWithText("Secure note 1").performScrollTo().performClick()
         verify {
-            viewModel.trySendAction(VaultAction.SecureNoteGroupClick)
+            viewModel.trySendAction(
+                VaultAction.VaultTypeFilterClick(VaultTypeFilter.NOTE),
+            )
         }
     }
 
@@ -2674,18 +2713,17 @@ class VaultScreenTest : BitwardenComposeTest() {
 
     @Test
     fun `SSH key group header should display correctly based on state`() {
-        val count = 1
-        // Verify SSH key group is displayed when showSshKeys is true
         mutableStateFlow.update {
             it.copy(
                 viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
-                    sshKeyItemsCount = count,
+                    loginItemsCount = 1,
+                    sshKeyItemsCount = 1,
                 ),
             )
         }
         composeTestRule
-            .onNodeWithText("SSH key")
-            .assertTextEquals("SSH key", count.toString())
+            .onNodeWithText("SSH key 1")
+            .performScrollTo()
             .assertIsDisplayed()
     }
 
@@ -2714,11 +2752,11 @@ class VaultScreenTest : BitwardenComposeTest() {
 
     @Test
     fun `Bank account group header should display correctly based on state`() {
-        val count = 2
         mutableStateFlow.update {
             it.copy(
                 viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
-                    bankAccountItemsCount = count,
+                    loginItemsCount = 1,
+                    bankAccountItemsCount = 2,
                     showBankAccountGroup = true,
                     showLicenseGroup = true,
                     showPassportGroup = true,
@@ -2726,17 +2764,17 @@ class VaultScreenTest : BitwardenComposeTest() {
             )
         }
         composeTestRule
-            .onNodeWithTextAfterScroll("Bank account")
-            .assertTextEquals("Bank account", count.toString())
+            .onNodeWithText("Bank account 2")
+            .performScrollTo()
             .assertIsDisplayed()
     }
 
     @Test
     fun `clicking a bank account group should send BankAccountGroupClick action`() {
-        val rowText = "Bank account"
         mutableStateFlow.update {
             it.copy(
                 viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
+                    loginItemsCount = 1,
                     bankAccountItemsCount = 1,
                     showBankAccountGroup = true,
                     showLicenseGroup = true,
@@ -2745,20 +2783,19 @@ class VaultScreenTest : BitwardenComposeTest() {
             )
         }
 
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
-        composeTestRule.onNodeWithText(rowText).performClick()
+        composeTestRule.onNodeWithText("Bank account 1").performScrollTo().performClick()
         verify {
-            viewModel.trySendAction(VaultAction.BankAccountGroupClick)
+            viewModel.trySendAction(VaultAction.VaultTypeFilterClick(VaultTypeFilter.BANK))
         }
     }
 
     @Test
     fun `License group header should display correctly based on state`() {
-        val count = 3
         mutableStateFlow.update {
             it.copy(
                 viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
-                    licenseItemsCount = count,
+                    loginItemsCount = 1,
+                    licenseItemsCount = 3,
                     passportItemsCount = 0,
                     showLicenseGroup = true,
                     showPassportGroup = true,
@@ -2766,8 +2803,8 @@ class VaultScreenTest : BitwardenComposeTest() {
             )
         }
         composeTestRule
-            .onNodeWithTextAfterScroll("License")
-            .assertTextEquals("License", count.toString())
+            .onNodeWithText("License 3")
+            .performScrollTo()
             .assertIsDisplayed()
     }
 
@@ -2784,16 +2821,16 @@ class VaultScreenTest : BitwardenComposeTest() {
             )
         }
         composeTestRule
-            .onNodeWithTag("LicenseFilter")
+            .onNodeWithTag("VaultTypeChip-license")
             .assertDoesNotExist()
     }
 
     @Test
     fun `clicking a license group should send LicenseGroupClick action`() {
-        val rowText = "License"
         mutableStateFlow.update {
             it.copy(
                 viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
+                    loginItemsCount = 1,
                     licenseItemsCount = 1,
                     passportItemsCount = 0,
                     showLicenseGroup = true,
@@ -2802,29 +2839,28 @@ class VaultScreenTest : BitwardenComposeTest() {
             )
         }
 
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
-        composeTestRule.onNodeWithText(rowText).performClick()
+        composeTestRule.onNodeWithText("License 1").performScrollTo().performClick()
         verify {
-            viewModel.trySendAction(VaultAction.LicenseGroupClick)
+            viewModel.trySendAction(VaultAction.VaultTypeFilterClick(VaultTypeFilter.LICENSE))
         }
     }
 
     @Test
     fun `Passport group header should display correctly based on state`() {
-        val count = 3
         mutableStateFlow.update {
             it.copy(
                 viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
+                    loginItemsCount = 1,
                     licenseItemsCount = 0,
-                    passportItemsCount = count,
+                    passportItemsCount = 3,
                     showLicenseGroup = false,
                     showPassportGroup = true,
                 ),
             )
         }
         composeTestRule
-            .onNodeWithTextAfterScroll("Passport")
-            .assertTextEquals("Passport", count.toString())
+            .onNodeWithText("Passport 3")
+            .performScrollTo()
             .assertIsDisplayed()
     }
 
@@ -2841,16 +2877,16 @@ class VaultScreenTest : BitwardenComposeTest() {
             )
         }
         composeTestRule
-            .onNodeWithTag("PassportFilter")
+            .onNodeWithTag("VaultTypeChip-passport")
             .assertDoesNotExist()
     }
 
     @Test
     fun `clicking a passport group should send PassportGroupClick action`() {
-        val rowText = "Passport"
         mutableStateFlow.update {
             it.copy(
                 viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
+                    loginItemsCount = 1,
                     licenseItemsCount = 0,
                     passportItemsCount = 1,
                     showLicenseGroup = false,
@@ -2859,10 +2895,9 @@ class VaultScreenTest : BitwardenComposeTest() {
             )
         }
 
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
-        composeTestRule.onNodeWithText(rowText).performClick()
+        composeTestRule.onNodeWithText("Passport 1").performScrollTo().performClick()
         verify {
-            viewModel.trySendAction(VaultAction.PassportGroupClick)
+            viewModel.trySendAction(VaultAction.VaultTypeFilterClick(VaultTypeFilter.PASSPORT))
         }
     }
 

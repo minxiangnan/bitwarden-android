@@ -984,6 +984,21 @@ class SettingsDiskSourceTest {
                 }
         }
 
+    @Test
+    fun `vault type filter is stored per user`() = runTest {
+        val mockUserId = "mockUserId"
+        settingsDiskSource.getVaultTypeFilterFlow(userId = mockUserId).test {
+            assertNull(settingsDiskSource.getVaultTypeFilter(userId = mockUserId))
+            assertNull(awaitItem())
+            settingsDiskSource.storeVaultTypeFilter(userId = mockUserId, value = "login")
+            assertEquals("login", awaitItem())
+            assertEquals("login", settingsDiskSource.getVaultTypeFilter(userId = mockUserId))
+            settingsDiskSource.clearData(userId = mockUserId)
+            assertNull(awaitItem())
+            assertNull(settingsDiskSource.getVaultTypeFilter(userId = mockUserId))
+        }
+    }
+
     @Suppress("MaxLineLength")
     @Test
     fun `getPremiumUpgradeBannerDismissed when values are present should pull from SharedPreferences`() {

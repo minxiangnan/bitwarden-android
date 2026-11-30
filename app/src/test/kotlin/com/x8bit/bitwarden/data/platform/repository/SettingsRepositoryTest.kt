@@ -1014,6 +1014,28 @@ class SettingsRepositoryTest {
         }
 
     @Test
+    fun `vault type filter is stored for the active user and cleared when logged out`() = runTest {
+        fakeAuthDiskSource.userState = null
+        settingsRepository.storeVaultTypeFilter(value = "login")
+        assertNull(settingsRepository.vaultTypeFilter)
+        settingsRepository.getVaultTypeFilterFlow().test {
+            assertNull(awaitItem())
+            awaitComplete()
+        }
+
+        fakeAuthDiskSource.userState = MOCK_USER_STATE
+        assertNull(settingsRepository.vaultTypeFilter)
+        settingsRepository.getVaultTypeFilterFlow().test {
+            assertNull(awaitItem())
+            settingsRepository.storeVaultTypeFilter(value = "login")
+            assertEquals("login", awaitItem())
+            assertEquals("login", settingsRepository.vaultTypeFilter)
+            settingsRepository.storeVaultTypeFilter(value = null)
+            assertNull(awaitItem())
+        }
+    }
+
+    @Test
     fun `dismissPremiumUpgradeBanner should properly update SettingsDiskSource`() {
         fakeAuthDiskSource.userState = MOCK_USER_STATE
         settingsRepository.dismissPremiumUpgradeBanner()

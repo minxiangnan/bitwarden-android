@@ -22,6 +22,7 @@ import com.x8bit.bitwarden.ui.vault.feature.util.getFilteredFolders
 import com.x8bit.bitwarden.ui.vault.feature.util.toLabelIcons
 import com.x8bit.bitwarden.ui.vault.feature.util.toOverflowActions
 import com.x8bit.bitwarden.ui.vault.feature.vault.VaultState
+import com.x8bit.bitwarden.ui.vault.feature.vault.VaultTypeFilter
 import com.x8bit.bitwarden.ui.vault.feature.vault.model.VaultFilterType
 import com.x8bit.bitwarden.ui.vault.generic.GenericPasswordMemory
 import com.x8bit.bitwarden.ui.vault.model.findVaultCardBrandWithNameOrNull
@@ -52,6 +53,7 @@ fun VaultData.toViewState(
     restrictItemTypesPolicyOrgIds: List<String>,
     validTotpIds: Set<String>,
     isNewItemTypesEnabled: Boolean,
+    typeFilter: VaultTypeFilter = VaultTypeFilter.ALL,
 ): VaultState.ViewState {
     val allCipherViews =
         decryptCipherListResult
@@ -239,8 +241,69 @@ fun VaultData.toViewState(
             showBankAccountGroup = isNewItemTypesEnabled,
             showLicenseGroup = isNewItemTypesEnabled,
             showPassportGroup = isNewItemTypesEnabled,
+            filteredItems = filteredVaultItems(
+                typeFilter = typeFilter,
+                decrypted = activeDecryptedCipherViews,
+                undecryptable = activeUndecryptableCipherViews,
+                hasMasterPassword = hasMasterPassword,
+                isIconLoadingDisabled = isIconLoadingDisabled,
+                baseIconUrl = baseIconUrl,
+                isPremium = isPremium,
+            ),
         )
     }
+}
+
+@Suppress("LongParameterList")
+private fun filteredVaultItems(
+    typeFilter: VaultTypeFilter,
+    decrypted: List<CipherListView>,
+    undecryptable: List<CipherListView>,
+    hasMasterPassword: Boolean,
+    isIconLoadingDisabled: Boolean,
+    baseIconUrl: String,
+    isPremium: Boolean,
+): List<VaultState.ViewState.VaultItem> {
+    if (typeFilter == VaultTypeFilter.ALL) return emptyList()
+    val matches: (CipherListView) -> Boolean = { cipher ->
+        val generic = GenericPasswordMemory.isGeneric(cipher.id.orEmpty())
+        when (typeFilter) {
+            VaultTypeFilter.ALL -> true
+            VaultTypeFilter.LOGIN -> cipher.type is CipherListViewType.Login
+            VaultTypeFilter.GENERIC -> generic
+            VaultTypeFilter.CARD -> cipher.type is CipherListViewType.Card
+            VaultTypeFilter.IDENTITY -> cipher.type is CipherListViewType.Identity
+            VaultTypeFilter.NOTE -> cipher.type is CipherListViewType.SecureNote && !generic
+            VaultTypeFilter.SSH -> cipher.type is CipherListViewType.SshKey
+            VaultTypeFilter.BANK -> cipher.type is CipherListViewType.BankAccount
+            VaultTypeFilter.LICENSE -> cipher.type is CipherListViewType.DriversLicense
+            VaultTypeFilter.PASSPORT -> cipher.type is CipherListViewType.Passport
+        }
+    }
+    return decrypted
+        .filter(matches)
+        .mapNotNull {
+            it.toVaultItemOrNull(
+                hasMasterPassword = hasMasterPassword,
+                isIconLoadingDisabled = isIconLoadingDisabled,
+                baseIconUrl = baseIconUrl,
+                isPremiumUser = isPremium,
+                hasDecryptionError = false,
+            )
+        }
+        .plus(
+            elements = undecryptable
+                .filter(matches)
+                .mapNotNull {
+                    it.toVaultItemOrNull(
+                        hasMasterPassword = hasMasterPassword,
+                        isIconLoadingDisabled = isIconLoadingDisabled,
+                        baseIconUrl = baseIconUrl,
+                        isPremiumUser = isPremium,
+                        hasDecryptionError = true,
+                    )
+                },
+        )
 }
 
 /**

@@ -56,6 +56,7 @@ private const val INTRODUCING_ARCHIVE_ACTION_CARD_DISMISSED =
     "introducingArchiveActionCardDismissed"
 private const val PREMIUM_UPGRADE_BANNER_DISMISSED = "premiumUpgradeBannerDismissed"
 private const val COLLAPSED_VAULT_SECTIONS = "collapsedVaultSections"
+private const val VAULT_TYPE_FILTER = "vaultTypeFilter"
 private const val VAULT_POLICY_BANNER_DISMISSED_DATE = "vaultPolicyBannerDismissedDate"
 private const val UPGRADED_TO_PREMIUM_CARD_CONSUMED = "upgradedToPremiumCardConsumed"
 private const val UPGRADED_TO_PREMIUM_CARD_PENDING = "upgradedToPremiumCardPending"
@@ -110,6 +111,9 @@ class SettingsDiskSourceImpl(
 
     private val mutableCollapsedVaultSectionsFlowMap =
         mutableMapOf<String, MutableSharedFlow<Set<VaultSection>?>>()
+
+    private val mutableVaultTypeFilterFlowMap =
+        mutableMapOf<String, MutableSharedFlow<String?>>()
 
     private val mutableVaultPolicyBannerDismissedDateFlowMap =
         mutableMapOf<String, MutableSharedFlow<Instant?>>()
@@ -287,6 +291,7 @@ class SettingsDiskSourceImpl(
         storeAppResumeScreen(userId = userId, screenData = null)
         storeVaultPolicyBannerDismissedDate(userId = userId, dismissalRevisionDate = null)
         storeCollapsedVaultSections(userId = userId, collapsedVaultSections = null)
+        storeVaultTypeFilter(userId = userId, value = null)
         storeShouldShowPlanBadge(userId = userId, shouldShow = null)
 
         // The following are intentionally not cleared so they can be
@@ -349,6 +354,21 @@ class SettingsDiskSourceImpl(
     override fun getCollapsedVaultSectionsFlow(userId: String): Flow<Set<VaultSection>?> =
         getMutableCollapsedVaultSectionsFlow(userId = userId)
             .onSubscription { emit(getCollapsedVaultSections(userId = userId)) }
+
+    override fun getVaultTypeFilter(userId: String): String? =
+        getString(key = VAULT_TYPE_FILTER.appendIdentifier(identifier = userId))
+
+    override fun storeVaultTypeFilter(userId: String, value: String?) {
+        putString(
+            key = VAULT_TYPE_FILTER.appendIdentifier(identifier = userId),
+            value = value,
+        )
+        getMutableVaultTypeFilterFlow(userId = userId).tryEmit(value)
+    }
+
+    override fun getVaultTypeFilterFlow(userId: String): Flow<String?> =
+        getMutableVaultTypeFilterFlow(userId = userId)
+            .onSubscription { emit(getVaultTypeFilter(userId = userId)) }
 
     override fun getPremiumUpgradeBannerDismissed(userId: String): Boolean? =
         getBoolean(
@@ -834,6 +854,11 @@ class SettingsDiskSourceImpl(
         userId: String,
     ): MutableSharedFlow<Set<VaultSection>?> =
         mutableCollapsedVaultSectionsFlowMap.getOrPut(userId) {
+            bufferedMutableSharedFlow(replay = 1)
+        }
+
+    private fun getMutableVaultTypeFilterFlow(userId: String): MutableSharedFlow<String?> =
+        mutableVaultTypeFilterFlowMap.getOrPut(userId) {
             bufferedMutableSharedFlow(replay = 1)
         }
 

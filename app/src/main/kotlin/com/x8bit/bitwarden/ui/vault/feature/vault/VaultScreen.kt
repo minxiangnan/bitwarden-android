@@ -196,6 +196,9 @@ fun VaultScreen(
         vaultHandlers = vaultHandlers,
         onDimBottomNavBarRequest = onDimBottomNavBarRequest,
         snackbarHostState = snackbarHostState,
+        onTypeFilterSelected = { filter ->
+            viewModel.trySendAction(VaultAction.VaultTypeFilterClick(filter = filter))
+        },
     )
 }
 
@@ -211,6 +214,7 @@ private fun VaultScreenScaffold(
     vaultHandlers: VaultHandlers,
     onDimBottomNavBarRequest: (shouldDim: Boolean) -> Unit,
     snackbarHostState: BitwardenSnackbarHostState,
+    onTypeFilterSelected: (VaultTypeFilter) -> Unit,
 ) {
     var accountMenuVisible by rememberSaveable {
         mutableStateOf(false)
@@ -339,6 +343,8 @@ private fun VaultScreenScaffold(
                     actionCardState = state.actionCard,
                     collapsedSections = state.collapsedSections,
                     vaultHandlers = vaultHandlers,
+                    vaultTypeFilter = state.vaultTypeFilter,
+                    onTypeFilterSelected = onTypeFilterSelected,
                     modifier = Modifier.fillMaxSize(),
                 )
 
