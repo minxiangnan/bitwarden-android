@@ -73,6 +73,7 @@ class FakeSettingsDiskSource(
     private val storedPullToRefreshEnabled = mutableMapOf<String, Boolean?>()
     private var storedIntroducingArchiveActionCardDismissed = mutableMapOf<String, Boolean?>()
     private var storedCollapsedVaultSections = mutableMapOf<String, Set<VaultSection>?>()
+    private var storedVaultTypeFilter = mutableMapOf<String, String?>()
     private var storedPremiumUpgradeBannerDismissed = mutableMapOf<String, Boolean?>()
     private val storedVaultPolicyBannerDismissedDate = mutableMapOf<String, Instant?>()
     private val storedUpgradedToPremiumCardConsumed = mutableMapOf<String, Boolean?>()
@@ -130,6 +131,9 @@ class FakeSettingsDiskSource(
 
     private val mutableCollapsedVaultSectionsFlow =
         mutableMapOf<String, MutableSharedFlow<Set<VaultSection>?>>()
+
+    private val mutableVaultTypeFilterFlow =
+        mutableMapOf<String, MutableSharedFlow<String?>>()
 
     private val mutablePremiumUpgradeBannerDismissedFlow =
         mutableMapOf<String, MutableSharedFlow<Boolean?>>()
@@ -284,6 +288,7 @@ class FakeSettingsDiskSource(
         storedClearClipboardFrequency.remove(userId)
         storedVaultPolicyBannerDismissedDate.remove(userId)
         storedCollapsedVaultSections.remove(userId)
+        storedVaultTypeFilter.remove(userId)
         storedShouldShowPlanBadge.remove(userId)
 
         mutableVaultTimeoutActionsFlowMap.remove(userId)
@@ -408,6 +413,17 @@ class FakeSettingsDiskSource(
     override fun getCollapsedVaultSectionsFlow(userId: String): Flow<Set<VaultSection>?> =
         getMutableCollapsedVaultSectionsFlow(userId = userId)
             .onSubscription { emit(getCollapsedVaultSections(userId = userId)) }
+
+    override fun getVaultTypeFilter(userId: String): String? = storedVaultTypeFilter[userId]
+
+    override fun storeVaultTypeFilter(userId: String, value: String?) {
+        storedVaultTypeFilter[userId] = value
+        getMutableVaultTypeFilterFlow(userId = userId).tryEmit(value)
+    }
+
+    override fun getVaultTypeFilterFlow(userId: String): Flow<String?> =
+        getMutableVaultTypeFilterFlow(userId = userId)
+            .onSubscription { emit(getVaultTypeFilter(userId = userId)) }
 
     override fun getPremiumUpgradeBannerDismissed(userId: String): Boolean? =
         storedPremiumUpgradeBannerDismissed[userId]
@@ -780,6 +796,11 @@ class FakeSettingsDiskSource(
         userId: String,
     ): MutableSharedFlow<Set<VaultSection>?> =
         mutableCollapsedVaultSectionsFlow.getOrPut(userId) {
+            bufferedMutableSharedFlow(replay = 1)
+        }
+
+    private fun getMutableVaultTypeFilterFlow(userId: String): MutableSharedFlow<String?> =
+        mutableVaultTypeFilterFlow.getOrPut(userId) {
             bufferedMutableSharedFlow(replay = 1)
         }
 

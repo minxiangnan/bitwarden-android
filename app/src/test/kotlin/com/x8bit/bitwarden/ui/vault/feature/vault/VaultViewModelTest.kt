@@ -197,6 +197,9 @@ class VaultViewModelTest : BaseViewModelTest() {
         every { collapsedVaultSections } returns emptySet()
         every { getCollapsedVaultSectionsFlow() } returns mutableCollapsedVaultSectionsFlow
         every { toggleVaultSectionCollapsed(section = any()) } just runs
+        every { vaultTypeFilter } returns null
+        every { getVaultTypeFilterFlow() } returns MutableStateFlow<String?>(value = null)
+        every { storeVaultTypeFilter(value = any()) } just runs
     }
 
     private val vaultRepository: VaultRepository = mockk {

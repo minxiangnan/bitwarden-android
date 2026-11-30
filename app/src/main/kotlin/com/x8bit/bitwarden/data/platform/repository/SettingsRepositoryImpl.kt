@@ -595,6 +595,19 @@ class SettingsRepositoryImpl(
         )
     }
 
+    override val vaultTypeFilter: String?
+        get() = activeUserId?.let { settingsDiskSource.getVaultTypeFilter(userId = it) }
+
+    override fun getVaultTypeFilterFlow(): Flow<String?> {
+        val userId = activeUserId ?: return flowOf(value = null)
+        return settingsDiskSource.getVaultTypeFilterFlow(userId = userId)
+    }
+
+    override fun storeVaultTypeFilter(value: String?) {
+        val userId = activeUserId ?: return
+        settingsDiskSource.storeVaultTypeFilter(userId = userId, value = value)
+    }
+
     override fun getPremiumUpgradeBannerDismissedFlow(): StateFlow<Boolean> {
         val userId = activeUserId ?: return MutableStateFlow(value = false)
         return settingsDiskSource

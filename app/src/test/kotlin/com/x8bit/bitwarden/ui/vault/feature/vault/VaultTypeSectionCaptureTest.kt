@@ -57,10 +57,16 @@ class VaultTypeSectionCaptureTest : BitwardenComposeTest() {
     }
 
     @Test
-    fun `captures the type section in light`() = captureTypes(AppTheme.LIGHT, "light")
+    fun `captures the type chips in light`() = captureTypes(AppTheme.LIGHT, "light")
 
     @Test
-    fun `captures the type section in dark`() = captureTypes(AppTheme.DARK, "dark")
+    fun `captures the type chips in dark`() = captureTypes(AppTheme.DARK, "dark")
+
+    @Test
+    fun `captures a selected type chip in light`() = captureSelected(AppTheme.LIGHT, "light")
+
+    @Test
+    fun `captures a selected type chip in dark`() = captureSelected(AppTheme.DARK, "dark")
 
     @Test
     fun `captures the generic password reprompt toggle in light`() =
@@ -77,14 +83,14 @@ class VaultTypeSectionCaptureTest : BitwardenComposeTest() {
     fun `captures a locked generic password in dark`() = captureView(AppTheme.DARK, "dark")
 
     private fun captureTypes(theme: AppTheme, themeName: String) {
-        File(OUTPUT).mkdirs()
+        File(CHIP_OUTPUT).mkdirs()
         GenericPasswordMemory.remember(CIPHER_ID, text = "wifi-secret")
         setContent(theme = theme) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(height = 760.dp)
-                    .testTag(tag = "vault-types"),
+                    .height(height = 420.dp)
+                    .testTag(tag = "vault-chips"),
             ) {
                 VaultContent(
                     state = typeState(),
@@ -95,7 +101,31 @@ class VaultTypeSectionCaptureTest : BitwardenComposeTest() {
             }
         }
         composeTestRule.mainClock.advanceTimeBy(400)
-        save("vault-types", themeName)
+        save(directory = CHIP_OUTPUT, tag = "vault-chips", themeName = themeName)
+    }
+
+    private fun captureSelected(theme: AppTheme, themeName: String) {
+        File(CHIP_OUTPUT).mkdirs()
+        setContent(theme = theme) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(height = 220.dp)
+                    .testTag(tag = "vault-chips-login"),
+            ) {
+                VaultContent(
+                    state = typeState().copy(
+                        filteredItems = listOf(loginItem()),
+                    ),
+                    actionCardState = null,
+                    collapsedSections = persistentSetOf(),
+                    vaultHandlers = idleHandlers(),
+                    vaultTypeFilter = VaultTypeFilter.LOGIN.storageValue,
+                )
+            }
+        }
+        composeTestRule.mainClock.advanceTimeBy(400)
+        save(directory = CHIP_OUTPUT, tag = "vault-chips-login", themeName = themeName)
     }
 
     private fun captureEdit(theme: AppTheme, themeName: String) {
@@ -111,7 +141,7 @@ class VaultTypeSectionCaptureTest : BitwardenComposeTest() {
             }
         }
         composeTestRule.mainClock.advanceTimeBy(400)
-        save("generic-edit", themeName)
+        save(directory = OUTPUT, tag = "generic-edit", themeName = themeName)
     }
 
     private fun captureView(theme: AppTheme, themeName: String) {
@@ -131,17 +161,21 @@ class VaultTypeSectionCaptureTest : BitwardenComposeTest() {
             }
         }
         composeTestRule.mainClock.advanceTimeBy(400)
-        save("generic-view", themeName)
+        save(directory = OUTPUT, tag = "generic-view", themeName = themeName)
     }
 
-    private fun save(tag: String, themeName: String) {
+    private fun save(directory: String, tag: String, themeName: String) {
         val image = composeTestRule.onNodeWithTag(tag).captureToImage()
-        writePng(image.asAndroidBitmap(), "$tag-$themeName.png")
+        writePng(
+            directory = directory,
+            bitmap = image.asAndroidBitmap(),
+            name = "$tag-$themeName.png",
+        )
     }
 
-    private fun writePng(bitmap: Bitmap, name: String) {
+    private fun writePng(directory: String, bitmap: Bitmap, name: String) {
         val copy = bitmap.copy(Bitmap.Config.ARGB_8888, false)
-        FileOutputStream(File(OUTPUT, name)).use { stream ->
+        FileOutputStream(File(directory, name)).use { stream ->
             copy.compress(Bitmap.CompressFormat.PNG, 100, stream)
         }
     }
@@ -187,6 +221,16 @@ private fun typeState(): VaultState.ViewState.Content =
         showLicenseGroup = false,
         showPassportGroup = false,
         genericPasswordItemsCount = 3,
+    )
+
+private fun loginItem(): VaultState.ViewState.VaultItem.Login =
+    VaultState.ViewState.VaultItem.Login(
+        id = "login-1",
+        name = "工作邮箱".asText(),
+        username = "me@example.com".asText(),
+        overflowOptions = persistentListOf(),
+        shouldShowMasterPasswordReprompt = false,
+        hasDecryptionError = false,
     )
 
 private fun repromptItem(): VaultState.ViewState.VaultItem.SecureNote =
@@ -309,3 +353,4 @@ private fun idleItemHandlers(): VaultCommonItemTypeHandlers = VaultCommonItemTyp
 
 private const val CIPHER_ID: String = "generic-wifi"
 private const val OUTPUT: String = "/opt/cursor/artifacts/zh-design/types"
+private const val CHIP_OUTPUT: String = "/opt/cursor/artifacts/zh-design/chips"

@@ -178,6 +178,8 @@ class VaultViewModel @Inject constructor(
                 .value,
             validTotpIds = persistentSetOf(),
             collapsedSections = settingsRepository.collapsedVaultSections.toImmutableSet(),
+            vaultTypeFilter = settingsRepository.vaultTypeFilter
+                ?: VaultTypeFilter.ALL.storageValue,
             policyBanner = userNotificationPolicyManager.displayData?.let {
                 PolicyBanner(
                     organizationId = it.organizationId,
@@ -194,6 +196,42 @@ class VaultViewModel @Inject constructor(
      */
     private val vaultFilterTypeOrDefault: VaultFilterType
         get() = state.vaultFilterData?.selectedVaultFilterType ?: VaultFilterType.AllVaults
+
+    private var cachedVaultData: VaultData? = null
+
+    private fun VaultData.viewStateFor(
+        filterStorage: String,
+        validTotpIds: Set<String>,
+    ): VaultState.ViewState {
+        val requested = VaultTypeFilter.fromStorage(value = filterStorage)
+        val base = toViewState(
+            isPremium = state.isPremium,
+            hasMasterPassword = state.hasMasterPassword,
+            isIconLoadingDisabled = state.isIconLoadingDisabled,
+            baseIconUrl = state.baseIconUrl,
+            vaultFilterType = vaultFilterTypeOrDefault,
+            restrictItemTypesPolicyOrgIds = state.restrictItemTypesPolicyOrgIds,
+            validTotpIds = validTotpIds,
+            isNewItemTypesEnabled = state.isNewItemTypesEnabled,
+        )
+        val content = base as? VaultState.ViewState.Content ?: return base
+        val effective = effectiveVaultTypeFilter(
+            stored = requested,
+            counts = content.vaultTypeCounts(),
+        )
+        if (effective == VaultTypeFilter.ALL) return base
+        return toViewState(
+            isPremium = state.isPremium,
+            hasMasterPassword = state.hasMasterPassword,
+            isIconLoadingDisabled = state.isIconLoadingDisabled,
+            baseIconUrl = state.baseIconUrl,
+            vaultFilterType = vaultFilterTypeOrDefault,
+            restrictItemTypesPolicyOrgIds = state.restrictItemTypesPolicyOrgIds,
+            validTotpIds = validTotpIds,
+            isNewItemTypesEnabled = state.isNewItemTypesEnabled,
+            typeFilter = effective,
+        )
+    }
 
     init {
         // Force a sync if a KDF update is detected as necessary to ensure we have the latest KDF
@@ -291,6 +329,12 @@ class VaultViewModel @Inject constructor(
         settingsRepository
             .getCollapsedVaultSectionsFlow()
             .map { VaultAction.Internal.CollapsedSectionsReceive(collapsedSections = it) }
+            .onEach(::sendAction)
+            .launchIn(viewModelScope)
+
+        settingsRepository
+            .getVaultTypeFilterFlow()
+            .map { VaultAction.Internal.VaultTypeFilterReceive(value = it) }
             .onEach(::sendAction)
             .launchIn(viewModelScope)
 
@@ -416,12 +460,18 @@ class VaultViewModel @Inject constructor(
             is VaultAction.DismissActionCardClick -> handleDismissActionCardClick(action)
             is VaultAction.ActionCardClick -> handleActionCardClick(action)
             is VaultAction.SectionHeaderClick -> handleSectionHeaderClick(action)
+            is VaultAction.VaultTypeFilterClick -> handleVaultTypeFilterClick(action)
             is VaultAction.UriMatchSelected -> handleUriMatchSelected(action)
         }
     }
 
     private fun handleSectionHeaderClick(action: VaultAction.SectionHeaderClick) {
         settingsRepository.toggleVaultSectionCollapsed(section = action.section)
+    }
+
+    private fun handleVaultTypeFilterClick(action: VaultAction.VaultTypeFilterClick) {
+        val stored = action.filter.storageValue.takeUnless { action.filter == VaultTypeFilter.ALL }
+        settingsRepository.storeVaultTypeFilter(value = stored)
     }
 
     private fun handleDismissFlightRecorderSnackbar() {
@@ -1244,6 +1294,10 @@ class VaultViewModel @Inject constructor(
                 handleCollapsedSectionsReceive(action)
             }
 
+            is VaultAction.Internal.VaultTypeFilterReceive -> {
+                handleVaultTypeFilterReceive(action)
+            }
+
             is VaultAction.Internal.PremiumUpgradeBannerEligibilityReceive -> {
                 handlePremiumUpgradeBannerEligibilityReceive(action)
             }
@@ -1525,6 +1579,24 @@ class VaultViewModel @Inject constructor(
         }
     }
 
+    private fun handleVaultTypeFilterReceive(action: VaultAction.Internal.VaultTypeFilterReceive) {
+        val storage = action.value ?: VaultTypeFilter.ALL.storageValue
+        val data = cachedVaultData
+        mutableStateFlow.update { current ->
+            val next = current.copy(vaultTypeFilter = storage)
+            if (data != null && current.viewState is VaultState.ViewState.Content) {
+                next.copy(
+                    viewState = data.viewStateFor(
+                        filterStorage = storage,
+                        validTotpIds = current.validTotpIds,
+                    ),
+                )
+            } else {
+                next
+            }
+        }
+    }
+
     private fun handlePremiumUpgradeBannerEligibilityReceive(
         action: VaultAction.Internal.PremiumUpgradeBannerEligibilityReceive,
     ) {
@@ -1723,16 +1795,11 @@ class VaultViewModel @Inject constructor(
             vaultData
                 .data
                 ?.let {
+                    cachedVaultData = it
                     currentVaultState.copy(
-                        viewState = it.toViewState(
-                            baseIconUrl = state.baseIconUrl,
-                            isPremium = state.isPremium,
-                            hasMasterPassword = state.hasMasterPassword,
-                            vaultFilterType = vaultFilterTypeOrDefault,
-                            isIconLoadingDisabled = state.isIconLoadingDisabled,
-                            restrictItemTypesPolicyOrgIds = state.restrictItemTypesPolicyOrgIds,
+                        viewState = it.viewStateFor(
+                            filterStorage = currentVaultState.vaultTypeFilter,
                             validTotpIds = validTotpIds,
-                            isNewItemTypesEnabled = state.isNewItemTypesEnabled,
                         ),
                         dialog = VaultState.DialogState.SyncError(
                             title = BitwardenString.vault_sync_unsuccessful.asText(),
@@ -1807,16 +1874,11 @@ class VaultViewModel @Inject constructor(
         hasShownDecryptionFailureAlert: Boolean = state.hasShownDecryptionFailureAlert,
     ) {
         mutableStateFlow.update {
+            cachedVaultData = vaultData
             it.copy(
-                viewState = vaultData.toViewState(
-                    baseIconUrl = state.baseIconUrl,
-                    isIconLoadingDisabled = state.isIconLoadingDisabled,
-                    isPremium = state.isPremium,
-                    hasMasterPassword = state.hasMasterPassword,
-                    vaultFilterType = vaultFilterTypeOrDefault,
-                    restrictItemTypesPolicyOrgIds = state.restrictItemTypesPolicyOrgIds,
+                viewState = vaultData.viewStateFor(
+                    filterStorage = it.vaultTypeFilter,
                     validTotpIds = validTotpIds,
-                    isNewItemTypesEnabled = state.isNewItemTypesEnabled,
                 ),
                 dialog = dialog,
                 isRefreshing = false,
@@ -1866,16 +1928,11 @@ class VaultViewModel @Inject constructor(
         validTotpIds: Set<String>,
     ) {
         mutableStateFlow.update {
+            cachedVaultData = vaultData.data
             it.copy(
-                viewState = vaultData.data.toViewState(
-                    baseIconUrl = state.baseIconUrl,
-                    isIconLoadingDisabled = state.isIconLoadingDisabled,
-                    isPremium = state.isPremium,
-                    hasMasterPassword = state.hasMasterPassword,
-                    vaultFilterType = vaultFilterTypeOrDefault,
-                    restrictItemTypesPolicyOrgIds = state.restrictItemTypesPolicyOrgIds,
+                viewState = vaultData.data.viewStateFor(
+                    filterStorage = it.vaultTypeFilter,
                     validTotpIds = validTotpIds,
-                    isNewItemTypesEnabled = state.isNewItemTypesEnabled,
                 ),
                 validTotpIds = validTotpIds.toImmutableSet(),
             )
@@ -2056,6 +2113,7 @@ data class VaultState(
     val isAwaitingKdfSync: Boolean = false,
     val validTotpIds: ImmutableSet<String>,
     val collapsedSections: ImmutableSet<VaultSection> = persistentSetOf(),
+    val vaultTypeFilter: String = VaultTypeFilter.ALL.storageValue,
     val isNewItemTypesEnabled: Boolean = false,
     val policyBanner: PolicyBanner?,
 ) : Parcelable {
@@ -2226,6 +2284,7 @@ data class VaultState(
             val showLicenseGroup: Boolean,
             val showPassportGroup: Boolean,
             val genericPasswordItemsCount: Int = 0,
+            val filteredItems: List<VaultItem> = emptyList(),
         ) : ViewState() {
             override val hasFab: Boolean get() = true
             override val isPullToRefreshEnabled: Boolean get() = true
@@ -3014,6 +3073,13 @@ sealed class VaultAction {
     ) : VaultAction()
 
     /**
+     * User selected a vault type chip. [VaultTypeFilter.ALL] clears the filter.
+     */
+    data class VaultTypeFilterClick(
+        val filter: VaultTypeFilter,
+    ) : VaultAction()
+
+    /**
      * User clicked the primary button on an action card.
      */
     data class ActionCardClick(
@@ -3173,6 +3239,13 @@ sealed class VaultAction {
          */
         data class CollapsedSectionsReceive(
             val collapsedSections: Set<VaultSection>,
+        ) : Internal()
+
+        /**
+         * The device-local vault type chip changed. Null is 全部.
+         */
+        data class VaultTypeFilterReceive(
+            val value: String?,
         ) : Internal()
 
         /**

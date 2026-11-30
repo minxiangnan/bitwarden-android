@@ -295,6 +295,21 @@ interface SettingsRepository : FlightRecorderManager {
     fun toggleVaultSectionCollapsed(section: VaultSection)
 
     /**
+     * The vault type chip for the active user. Null is 全部. Stored only on this device.
+     */
+    val vaultTypeFilter: String?
+
+    /**
+     * Emits the vault type chip for the active user. Null is 全部.
+     */
+    fun getVaultTypeFilterFlow(): Flow<String?>
+
+    /**
+     * Stores the vault type chip for the active user. Null returns to 全部.
+     */
+    fun storeVaultTypeFilter(value: String?)
+
+    /**
      * Gets updates for whether the Premium upgrade banner is dismissed.
      */
     fun getPremiumUpgradeBannerDismissedFlow(): StateFlow<Boolean>

@@ -157,6 +157,25 @@ interface SettingsDiskSource : FlightRecorderDiskSource {
     fun getCollapsedVaultSectionsFlow(userId: String): Flow<Set<VaultSection>?>
 
     /**
+     * The vault type chip stored on this device for [userId]. Null is 全部.
+     * Nothing about this value is uploaded.
+     */
+    fun getVaultTypeFilter(userId: String): String?
+
+    /**
+     * Stores the vault type chip for [userId]. Null clears it back to 全部.
+     */
+    fun storeVaultTypeFilter(
+        userId: String,
+        value: String?,
+    )
+
+    /**
+     * Emits updates that track [getVaultTypeFilter] for the given [userId].
+     */
+    fun getVaultTypeFilterFlow(userId: String): Flow<String?>
+
+    /**
      * Retrieves the stored value of whether the Premium upgrade banner has been dismissed.
      */
     fun getPremiumUpgradeBannerDismissed(userId: String): Boolean?
