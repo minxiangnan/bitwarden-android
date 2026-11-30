@@ -9,6 +9,7 @@ import com.x8bit.bitwarden.ui.vault.model.VaultItemCipherType
  */
 fun VaultItemCipherType.toItemType(
     initialData: InitialData?,
+    showPasswords: Boolean = false,
 ): VaultAddEditState.ViewState.Content.ItemType =
     when (this) {
         VaultItemCipherType.LOGIN -> VaultAddEditState.ViewState.Content.ItemType.Login(
@@ -19,7 +20,9 @@ fun VaultItemCipherType.toItemType(
         VaultItemCipherType.CARD -> VaultAddEditState.ViewState.Content.ItemType.Card()
         VaultItemCipherType.IDENTITY -> VaultAddEditState.ViewState.Content.ItemType.Identity()
         VaultItemCipherType.SECURE_NOTE -> VaultAddEditState.ViewState.Content.ItemType.SecureNotes
-        VaultItemCipherType.SSH_KEY -> VaultAddEditState.ViewState.Content.ItemType.SshKey()
+        VaultItemCipherType.SSH_KEY -> VaultAddEditState.ViewState.Content.ItemType.SshKey(
+            showPrivateKey = showPasswords,
+        )
         VaultItemCipherType.BANK_ACCOUNT -> {
             VaultAddEditState.ViewState.Content.ItemType.BankAccount()
         }

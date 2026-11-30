@@ -74,6 +74,7 @@ class FakeSettingsDiskSource(
     private var storedIntroducingArchiveActionCardDismissed = mutableMapOf<String, Boolean?>()
     private var storedCollapsedVaultSections = mutableMapOf<String, Set<VaultSection>?>()
     private var storedVaultTypeFilter = mutableMapOf<String, String?>()
+    private var storedShowPasswordsByDefault = mutableMapOf<String, Boolean?>()
     private var storedPremiumUpgradeBannerDismissed = mutableMapOf<String, Boolean?>()
     private val storedVaultPolicyBannerDismissedDate = mutableMapOf<String, Instant?>()
     private val storedUpgradedToPremiumCardConsumed = mutableMapOf<String, Boolean?>()
@@ -134,6 +135,9 @@ class FakeSettingsDiskSource(
 
     private val mutableVaultTypeFilterFlow =
         mutableMapOf<String, MutableSharedFlow<String?>>()
+
+    private val mutableShowPasswordsByDefaultFlow =
+        mutableMapOf<String, MutableSharedFlow<Boolean?>>()
 
     private val mutablePremiumUpgradeBannerDismissedFlow =
         mutableMapOf<String, MutableSharedFlow<Boolean?>>()
@@ -289,6 +293,7 @@ class FakeSettingsDiskSource(
         storedVaultPolicyBannerDismissedDate.remove(userId)
         storedCollapsedVaultSections.remove(userId)
         storedVaultTypeFilter.remove(userId)
+        storedShowPasswordsByDefault.remove(userId)
         storedShouldShowPlanBadge.remove(userId)
 
         mutableVaultTimeoutActionsFlowMap.remove(userId)
@@ -424,6 +429,18 @@ class FakeSettingsDiskSource(
     override fun getVaultTypeFilterFlow(userId: String): Flow<String?> =
         getMutableVaultTypeFilterFlow(userId = userId)
             .onSubscription { emit(getVaultTypeFilter(userId = userId)) }
+
+    override fun getShowPasswordsByDefault(userId: String): Boolean? =
+        storedShowPasswordsByDefault[userId]
+
+    override fun storeShowPasswordsByDefault(userId: String, value: Boolean?) {
+        storedShowPasswordsByDefault[userId] = value
+        getMutableShowPasswordsByDefaultFlow(userId = userId).tryEmit(value)
+    }
+
+    override fun getShowPasswordsByDefaultFlow(userId: String): Flow<Boolean?> =
+        getMutableShowPasswordsByDefaultFlow(userId = userId)
+            .onSubscription { emit(getShowPasswordsByDefault(userId = userId)) }
 
     override fun getPremiumUpgradeBannerDismissed(userId: String): Boolean? =
         storedPremiumUpgradeBannerDismissed[userId]
@@ -801,6 +818,11 @@ class FakeSettingsDiskSource(
 
     private fun getMutableVaultTypeFilterFlow(userId: String): MutableSharedFlow<String?> =
         mutableVaultTypeFilterFlow.getOrPut(userId) {
+            bufferedMutableSharedFlow(replay = 1)
+        }
+
+    private fun getMutableShowPasswordsByDefaultFlow(userId: String): MutableSharedFlow<Boolean?> =
+        mutableShowPasswordsByDefaultFlow.getOrPut(userId) {
             bufferedMutableSharedFlow(replay = 1)
         }
 

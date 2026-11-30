@@ -608,6 +608,23 @@ class SettingsRepositoryImpl(
         settingsDiskSource.storeVaultTypeFilter(userId = userId, value = value)
     }
 
+    override val showPasswordsByDefault: Boolean
+        get() = activeUserId?.let { userId ->
+            settingsDiskSource.getShowPasswordsByDefault(userId = userId)
+        } ?: true
+
+    override fun getShowPasswordsByDefaultFlow(): Flow<Boolean> {
+        val userId = activeUserId ?: return flowOf(value = true)
+        return settingsDiskSource
+            .getShowPasswordsByDefaultFlow(userId = userId)
+            .map { it ?: true }
+    }
+
+    override fun storeShowPasswordsByDefault(value: Boolean) {
+        val userId = activeUserId ?: return
+        settingsDiskSource.storeShowPasswordsByDefault(userId = userId, value = value)
+    }
+
     override fun getPremiumUpgradeBannerDismissedFlow(): StateFlow<Boolean> {
         val userId = activeUserId ?: return MutableStateFlow(value = false)
         return settingsDiskSource

@@ -58,6 +58,7 @@ fun CipherView.toViewState(
     relatedLocations: ImmutableList<VaultItemLocation>,
     hasOrganizations: Boolean,
     isInAppUpgradeAvailable: Boolean,
+    passwordsVisible: Boolean = false,
 ): VaultItemState.ViewState =
     VaultItemState.ViewState.Content(
         common = VaultItemState.ViewState.Content.Common(
@@ -72,6 +73,7 @@ fun CipherView.toViewState(
                             ?.common
                             ?.customFields
                             ?.find { it.id == fieldView.hashCode().toString() },
+                        passwordsVisible = passwordsVisible,
                     )
                 }
                 .toImmutableList(),
@@ -148,7 +150,8 @@ fun CipherView.toViewState(
                             isVisible = (previousState?.type as?
                                 VaultItemState.ViewState.Content.ItemType.Login)
                                 ?.passwordData
-                                ?.isVisible == true,
+                                ?.isVisible
+                                ?: passwordsVisible,
                             canViewPassword = viewPassword,
                             exposed = (previousState?.type as?
                                 VaultItemState.ViewState.Content.ItemType.Login)
@@ -188,7 +191,8 @@ fun CipherView.toViewState(
                             isVisible = (previousState?.type
                                 as? VaultItemState.ViewState.Content.ItemType.Card)
                                 ?.number
-                                ?.isVisible == true,
+                                ?.isVisible
+                                ?: passwordsVisible,
                         )
                     },
                     brand = card?.cardBrand,
@@ -199,7 +203,8 @@ fun CipherView.toViewState(
                             isVisible = (previousState?.type
                                 as? VaultItemState.ViewState.Content.ItemType.Card)
                                 ?.securityCode
-                                ?.isVisible == true,
+                                ?.isVisible
+                                ?: passwordsVisible,
                         )
                     },
                     paymentCardBrandIconData = card?.paymentCardBrandIconRes?.let {
@@ -231,7 +236,8 @@ fun CipherView.toViewState(
                     fingerprint = sshKeyValues.fingerprint,
                     showPrivateKey = (previousState?.type as?
                         VaultItemState.ViewState.Content.ItemType.SshKey)
-                        ?.showPrivateKey == true,
+                        ?.showPrivateKey
+                        ?: passwordsVisible,
                 )
             }
 
@@ -289,6 +295,7 @@ fun CipherView.toViewState(
  */
 fun FieldView.toCustomField(
     previousState: VaultItemState.ViewState.Content.Common.Custom?,
+    passwordsVisible: Boolean = false,
 ): VaultItemState.ViewState.Content.Common.Custom =
     when (type) {
         FieldType.TEXT -> VaultItemState.ViewState.Content.Common.Custom.TextField(
@@ -306,7 +313,7 @@ fun FieldView.toCustomField(
             isVisible = (previousState as?
                 VaultItemState.ViewState.Content.Common.Custom.HiddenField)
                 ?.isVisible
-                ?: false,
+                ?: passwordsVisible,
         )
 
         FieldType.BOOLEAN -> VaultItemState.ViewState.Content.Common.Custom.BooleanField(

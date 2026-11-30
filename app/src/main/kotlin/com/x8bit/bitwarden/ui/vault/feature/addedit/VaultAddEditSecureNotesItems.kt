@@ -21,6 +21,7 @@ import com.bitwarden.ui.platform.components.field.BitwardenTextField
 import com.bitwarden.ui.platform.components.model.CardStyle
 import com.bitwarden.ui.platform.components.toggle.BitwardenSwitch
 import com.bitwarden.ui.platform.resource.BitwardenString
+import com.x8bit.bitwarden.ui.platform.composition.LocalShowPasswordsByDefault
 import com.x8bit.bitwarden.ui.vault.feature.addedit.handlers.VaultAddEditCommonHandlers
 
 /**
@@ -80,7 +81,8 @@ private fun GenericPasswordContentField(
     onValueChange: (String) -> Unit,
     cardStyle: CardStyle,
 ) {
-    var visible by rememberSaveable { mutableStateOf(value = false) }
+    val showByDefault = LocalShowPasswordsByDefault.current
+    var visible by rememberSaveable { mutableStateOf(showByDefault) }
     BitwardenPasswordField(
         label = stringResource(id = BitwardenString.zh_generic_password_content),
         value = value,

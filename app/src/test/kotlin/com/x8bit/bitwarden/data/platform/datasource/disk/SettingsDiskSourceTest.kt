@@ -999,6 +999,21 @@ class SettingsDiskSourceTest {
         }
     }
 
+    @Test
+    fun `show passwords by default is stored per user and cleared back to unset`() = runTest {
+        val mockUserId = "mockUserId"
+        settingsDiskSource.getShowPasswordsByDefaultFlow(userId = mockUserId).test {
+            assertNull(settingsDiskSource.getShowPasswordsByDefault(userId = mockUserId))
+            assertNull(awaitItem())
+            settingsDiskSource.storeShowPasswordsByDefault(userId = mockUserId, value = false)
+            assertEquals(false, awaitItem())
+            assertEquals(false, settingsDiskSource.getShowPasswordsByDefault(userId = mockUserId))
+            settingsDiskSource.clearData(userId = mockUserId)
+            assertNull(awaitItem())
+            assertNull(settingsDiskSource.getShowPasswordsByDefault(userId = mockUserId))
+        }
+    }
+
     @Suppress("MaxLineLength")
     @Test
     fun `getPremiumUpgradeBannerDismissed when values are present should pull from SharedPreferences`() {

@@ -1482,6 +1482,7 @@ Do you want to switch to this account?</string>
     <string name="zh_generic_password">通用密码</string>
     <string name="zh_generic_password_content">内容</string>
     <string name="zh_generic_password_copy">复制全文</string>
+    <string name="zh_show_passwords_by_default">查看和编辑时默认显示密码</string>
     <string name="zh_generic_password_copied">已复制</string>
     <string name="zh_password_at_risk">存在风险的密码</string>
     <string name="zh_change_now">立即更改</string>

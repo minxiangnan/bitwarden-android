@@ -39,6 +39,7 @@ import com.bitwarden.ui.platform.theme.BitwardenTheme
 import com.bitwarden.ui.util.Text
 import com.bitwarden.ui.util.asText
 import com.x8bit.bitwarden.data.platform.repository.model.UriMatchType
+import com.x8bit.bitwarden.ui.platform.composition.LocalShowPasswordsByDefault
 import com.x8bit.bitwarden.ui.vault.feature.addedit.handlers.VaultAddEditLoginTypeHandlers
 
 /**
@@ -280,7 +281,8 @@ private fun CoachMarkScope<AddEditItemCoachMark>.PasswordRow(
     var shouldShowDialog by rememberSaveable { mutableStateOf(false) }
 
     if (canViewPassword) {
-        var shouldShowPassword by remember { mutableStateOf(false) }
+        val showPasswordByDefault = LocalShowPasswordsByDefault.current
+        var shouldShowPassword by remember { mutableStateOf(showPasswordByDefault) }
         BitwardenPasswordField(
             label = stringResource(id = BitwardenString.password),
             value = password,

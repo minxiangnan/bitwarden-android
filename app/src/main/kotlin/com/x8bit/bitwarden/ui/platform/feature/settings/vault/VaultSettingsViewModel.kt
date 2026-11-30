@@ -9,6 +9,7 @@ import com.bitwarden.ui.platform.components.snackbar.model.BitwardenSnackbarData
 import com.bitwarden.ui.platform.manager.snackbar.SnackbarRelayManager
 import com.x8bit.bitwarden.data.platform.manager.FirstTimeActionManager
 import com.x8bit.bitwarden.data.platform.manager.PolicyManager
+import com.x8bit.bitwarden.data.platform.repository.SettingsRepository
 import com.x8bit.bitwarden.ui.platform.model.SnackbarRelay
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.launchIn
@@ -27,12 +28,14 @@ class VaultSettingsViewModel @Inject constructor(
     private val buildInfoManager: BuildInfoManager,
     private val firstTimeActionManager: FirstTimeActionManager,
     private val policyManager: PolicyManager,
+    private val settingsRepository: SettingsRepository,
 ) : BaseViewModel<VaultSettingsState, VaultSettingsEvent, VaultSettingsAction>(
     initialState = run {
         val firstTimeState = firstTimeActionManager.currentOrDefaultUserFirstTimeState
         VaultSettingsState(
             showImportActionCard = firstTimeState.showImportLoginsCardInSettings,
             showImportItemsChevron = !buildInfoManager.isFdroid,
+            showPasswordsByDefault = settingsRepository.showPasswordsByDefault,
         )
     },
 ) {
@@ -62,6 +65,12 @@ class VaultSettingsViewModel @Inject constructor(
             }
             .onEach(::sendAction)
             .launchIn(viewModelScope)
+
+        settingsRepository
+            .getShowPasswordsByDefaultFlow()
+            .map { VaultSettingsAction.Internal.ShowPasswordsChanged(show = it) }
+            .onEach(::sendAction)
+            .launchIn(viewModelScope)
     }
 
     override fun handleAction(action: VaultSettingsAction): Unit = when (action) {
@@ -71,6 +80,7 @@ class VaultSettingsViewModel @Inject constructor(
         VaultSettingsAction.ImportItemsClick -> handleImportItemsClicked()
         VaultSettingsAction.ImportLoginsCardCtaClick -> handleImportLoginsCardClicked()
         VaultSettingsAction.ImportLoginsCardDismissClick -> handleImportLoginsCardDismissClicked()
+        is VaultSettingsAction.ShowPasswordsChange -> handleShowPasswordsChange(action)
         is VaultSettingsAction.Internal -> handleInternalAction(action)
     }
 
@@ -87,7 +97,15 @@ class VaultSettingsViewModel @Inject constructor(
             is VaultSettingsAction.Internal.CredentialExchangeAvailabilityChanged -> {
                 handleCredentialExchangeAvailabilityChanged(action)
             }
+
+            is VaultSettingsAction.Internal.ShowPasswordsChanged -> {
+                mutableStateFlow.update { it.copy(showPasswordsByDefault = action.show) }
+            }
         }
+    }
+
+    private fun handleShowPasswordsChange(action: VaultSettingsAction.ShowPasswordsChange) {
+        settingsRepository.storeShowPasswordsByDefault(value = action.show)
     }
 
     private fun handleSnackbarDataReceived(
@@ -148,6 +166,7 @@ class VaultSettingsViewModel @Inject constructor(
 data class VaultSettingsState(
     val showImportActionCard: Boolean,
     val showImportItemsChevron: Boolean,
+    val showPasswordsByDefault: Boolean = true,
 )
 
 /**
@@ -220,6 +239,13 @@ sealed class VaultSettingsAction {
     data object ImportLoginsCardDismissClick : VaultSettingsAction()
 
     /**
+     * The user changed 「查看和编辑时默认显示密码」.
+     */
+    data class ShowPasswordsChange(
+        val show: Boolean,
+    ) : VaultSettingsAction()
+
+    /**
      * Internal actions not performed by user interation
      */
     sealed class Internal : VaultSettingsAction() {
@@ -241,5 +267,12 @@ sealed class VaultSettingsAction {
          * Indicates that the snackbar data has been received.
          */
         data class SnackbarDataReceived(val data: BitwardenSnackbarData) : Internal()
+
+        /**
+         * The stored default for showing secrets changed.
+         */
+        data class ShowPasswordsChanged(
+            val show: Boolean,
+        ) : Internal()
     }
 }
