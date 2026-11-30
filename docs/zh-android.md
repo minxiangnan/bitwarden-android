@@ -310,11 +310,11 @@ MCP 会话接口是 `/api/mcp/status`、`/api/mcp/token`、`/api/mcp/token/enc`�
 
 | APK | 大小 | SHA-256 |
 | --- | --- | --- |
-| `com.minxiangnan.bitwarden.zh-arm64-v8a.apk` | 46,434,149 | `3adddc6af5039e56d41465a2f754261f90b31cbb2b9789607dcb994e139b439a` |
-| `com.minxiangnan.bitwarden.zh-armeabi-v7a.apk` | 43,313,087 | `d79d5b08f81ac191b0f5b1dd88c0d1cb122e589877cb38625e41d4351561dd85` |
-| `com.minxiangnan.bitwarden.zh-x86_64.apk` | 45,835,304 | `886590cd6a2f10d5987926b662bd2bde40bc1e0d9f44f71b0f6257e9569af095` |
-| `com.minxiangnan.bitwarden.zh-x86.apk` | 46,235,067 | `0e36d5035139c2385728300e52bd485532ba91b212af5df21d8e1957e6b75f5c` |
-| `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,136,939 | `81756c2d4dc9c6b98a015c4c933c015c485b749000e4287a679f21ff963b438a` |
+| `com.minxiangnan.bitwarden.zh-arm64-v8a.apk` | 46,441,209 | `77cbfb156264568a258a8497795a13af166860fa194c23d66a85d4c7567a6708` |
+| `com.minxiangnan.bitwarden.zh-armeabi-v7a.apk` | 43,320,147 | `a60c75ece7ca3bb74378ea3e5eec8b71e9be928a8320cd8c31b6768ad1257a2e` |
+| `com.minxiangnan.bitwarden.zh-x86_64.apk` | 45,842,364 | `dfd591aea504d3d05ba222c1794ae190950ca1b4d26764adbf2ede33c80bb780` |
+| `com.minxiangnan.bitwarden.zh-x86.apk` | 46,242,127 | `332a5a5f3deb8e90b6c29d957823cdabb4484a4da5c88d6610d8fa1da9ca6d03` |
+| `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,143,999 | `7570cf02c479ca0931e87a96fa6af9ba5b97e0d8e06c76c8c627e994c19fa6c9` |
 
 1.1.6 让生成器记住上一次生成的密码和用户名。打开生成器、切换标签、回到前台或旋转屏幕都不会重新生成；只有第一次没有旧值，或者点刷新，才会生成新的。长度和字符集的改动在下一次手动刷新时生效，用户自己改选项时也可以立刻重算。复制后顶部出现和验证器一样的气泡，「密码已复制」或「用户名已复制」，带轻触反馈，不再额外弹底部提示。色板不变。版本号是 1.1.6（versionCode 19）。签名仍是 1.0.1 起的那把发布密钥。
 
