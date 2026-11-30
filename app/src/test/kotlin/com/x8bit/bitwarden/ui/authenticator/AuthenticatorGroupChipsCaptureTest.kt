@@ -50,6 +50,12 @@ class AuthenticatorGroupChipsCaptureTest : BitwardenComposeTest() {
             )
         }
         composeTestRule.onNodeWithText("空组 0").assertIsDisplayed()
+        val chipHeight = composeTestRule
+            .onNodeWithTag("AuthenticatorFilterChip-all")
+            .fetchSemanticsNode()
+            .boundsInRoot
+            .height
+        assertTrue(chipHeight / composeTestRule.density.density >= 40f)
         composeTestRule.onNodeWithText("全部 3").performClick()
         assertNull(selected)
         composeTestRule.onNodeWithText("工作 2").performClick()
