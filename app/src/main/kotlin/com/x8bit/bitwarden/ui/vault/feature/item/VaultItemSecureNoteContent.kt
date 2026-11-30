@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,14 +36,21 @@ import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultCommonItemTypeHan
  * The top level content UI state for the [VaultItemScreen] when viewing a secure note cipher.
  */
 @Composable
+@Suppress("LongMethod")
 fun VaultItemSecureNoteContent(
     commonState: VaultItemState.ViewState.Content.Common,
     vaultCommonItemTypeHandlers: VaultCommonItemTypeHandlers,
+    secretUnlocked: Boolean = false,
+    onRequestReprompt: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var isExpanded by rememberSaveable { mutableStateOf(value = false) }
     var showSecret by rememberSaveable { mutableStateOf(value = false) }
     val copySecret = rememberCopyGenericPassword()
+    val locked = commonState.requiresReprompt && !secretUnlocked
+    LaunchedEffect(secretUnlocked) {
+        if (secretUnlocked) showSecret = true
+    }
     LazyColumn(modifier = modifier.fillMaxWidth()) {
         item {
             Spacer(Modifier.height(height = 12.dp))
@@ -63,10 +71,22 @@ fun VaultItemSecureNoteContent(
         if (commonState.genericPassword) {
             item(key = "genericPassword") {
                 GenericPasswordViewField(
-                    value = commonState.notes.orEmpty(),
-                    visible = showSecret,
-                    onVisibleChange = { showSecret = it },
-                    onCopy = { copySecret(commonState.notes.orEmpty()) },
+                    value = if (locked) "" else commonState.notes.orEmpty(),
+                    visible = showSecret && !locked,
+                    onVisibleChange = { visible ->
+                        if (visible && locked) {
+                            onRequestReprompt(VaultItemState.DialogState.GenericReprompt.REVEAL)
+                        } else {
+                            showSecret = visible
+                        }
+                    },
+                    onCopy = {
+                        if (locked) {
+                            onRequestReprompt(VaultItemState.DialogState.GenericReprompt.COPY)
+                        } else {
+                            copySecret(commonState.notes.orEmpty())
+                        }
+                    },
                 )
             }
         } else {

@@ -545,6 +545,7 @@ private val PREVIEW_COMMON_HANDLERS: VaultCommonItemTypeHandlers =
         onPasswordHistoryClick = {},
         onPremiumRequiredClick = {},
         onUpgradeToPremiumClick = {},
+        onGenericReprompt = {},
     )
 
 private val PREVIEW_PASSPORT_HANDLERS: VaultPassportItemTypeHandlers =

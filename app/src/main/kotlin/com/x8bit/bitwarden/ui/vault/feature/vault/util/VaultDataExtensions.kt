@@ -23,8 +23,12 @@ import com.x8bit.bitwarden.ui.vault.feature.util.toLabelIcons
 import com.x8bit.bitwarden.ui.vault.feature.util.toOverflowActions
 import com.x8bit.bitwarden.ui.vault.feature.vault.VaultState
 import com.x8bit.bitwarden.ui.vault.feature.vault.model.VaultFilterType
+import com.x8bit.bitwarden.ui.vault.generic.GenericPasswordMemory
 import com.x8bit.bitwarden.ui.vault.model.findVaultCardBrandWithNameOrNull
 import kotlinx.collections.immutable.persistentListOf
+
+private fun CipherListView.isListedInVault(): Boolean =
+    id?.let { !GenericPasswordMemory.isHidden(it) } ?: true
 
 private const val ANDROID_URI = "androidapp://"
 private const val IOS_URI = "iosapp://"
@@ -66,7 +70,8 @@ fun VaultData.toViewState(
                 excludeDeleted = false,
             )
 
-    val activeCipherViews = allCipherViews.filter { it.isActive }
+    val listedCipherViews = allCipherViews.filter { it.isListedInVault() }
+    val activeCipherViews = listedCipherViews.filter { it.isActive }
     val activeDecryptedCipherViews = decryptCipherListResult
         .successes
         .applyFilters(
@@ -75,6 +80,7 @@ fun VaultData.toViewState(
             excludeArchived = true,
             excludeDeleted = true,
         )
+        .filter { it.isListedInVault() }
 
     val activeUndecryptableCipherViews = decryptCipherListResult
         .failures
@@ -87,6 +93,7 @@ fun VaultData.toViewState(
             excludeArchived = true,
             excludeDeleted = true,
         )
+        .filter { it.isListedInVault() }
 
     val filteredFolderViewList = folderViewList
         .toFilteredList(
@@ -99,7 +106,7 @@ fun VaultData.toViewState(
         .toFilteredList(vaultFilterType)
         .getFilteredCollections()
 
-    return if (allCipherViews.isEmpty()) {
+    return if (listedCipherViews.isEmpty()) {
         VaultState.ViewState.NoItems
     } else {
         val itemTypesCount: Int = CipherType.entries.size
@@ -130,7 +137,7 @@ fun VaultData.toViewState(
         val shouldShowUnGroupedItems = filteredCollectionViewList.isEmpty() &&
             noFolderItems.size < NO_FOLDER_ITEM_THRESHOLD
         val cardCount = activeCipherViews.count { it.type is CipherListViewType.Card }
-        val archiveCount = allCipherViews.count {
+        val archiveCount = listedCipherViews.count {
             it.archivedDate != null && it.deletedDate == null
         }
 
@@ -142,7 +149,12 @@ fun VaultData.toViewState(
             identityItemsCount = activeCipherViews
                 .count { it.type is CipherListViewType.Identity },
             secureNoteItemsCount = activeCipherViews
-                .count { it.type is CipherListViewType.SecureNote },
+                .count {
+                    it.type is CipherListViewType.SecureNote &&
+                        !GenericPasswordMemory.isGeneric(it.id.orEmpty())
+                },
+            genericPasswordItemsCount = activeCipherViews
+                .count { GenericPasswordMemory.isGeneric(it.id.orEmpty()) },
             sshKeyItemsCount = activeCipherViews
                 .count { it.type is CipherListViewType.SshKey },
             bankAccountItemsCount = activeCipherViews
@@ -216,7 +228,7 @@ fun VaultData.toViewState(
                             },
                     )
                 },
-            trashItemsCount = allCipherViews.count { it.deletedDate != null },
+            trashItemsCount = listedCipherViews.count { it.deletedDate != null },
             archivedItemsCount = archiveCount.takeIf { isPremium || archiveCount > 0 },
             archiveEndIcon = BitwardenDrawable.ic_locked.takeIf { !isPremium && archiveCount == 0 },
             archiveSubText = BitwardenString

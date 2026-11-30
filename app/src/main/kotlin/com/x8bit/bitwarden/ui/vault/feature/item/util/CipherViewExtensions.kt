@@ -12,6 +12,7 @@ import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.Text
 import com.bitwarden.ui.util.asText
 import com.bitwarden.vault.CardView
+import com.bitwarden.vault.CipherRepromptType
 import com.bitwarden.vault.CipherType
 import com.bitwarden.vault.CipherView
 import com.bitwarden.vault.Fido2CredentialView
@@ -92,6 +93,7 @@ fun CipherView.toViewState(
                 if (split.isGeneric) split.text else notes
             },
             genericPassword = splitGenericPassword(notes.orEmpty()).isGeneric,
+            requiresReprompt = reprompt == CipherRepromptType.PASSWORD,
             requiresCloneConfirmation = login?.fido2Credentials?.any() ?: false,
             attachments = attachments
                 ?.mapNotNull {

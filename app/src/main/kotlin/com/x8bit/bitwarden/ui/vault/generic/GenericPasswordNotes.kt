@@ -6,6 +6,7 @@ import com.bitwarden.network.model.CipherTypeJson
 import com.bitwarden.network.model.SyncResponseJson
 import com.bitwarden.vault.Cipher
 import com.bitwarden.vault.CipherView
+import com.x8bit.bitwarden.data.authenticator.group.GROUP_CATALOG_KEY
 import com.x8bit.bitwarden.data.vault.repository.util.toEncryptedSdkCipher
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -32,6 +33,17 @@ data class GenericPasswordNotes(
     val isGeneric: Boolean,
     val extras: JsonObject = JsonObject(emptyMap()),
 )
+
+/**
+ * A vault cipher that carries the authenticator group catalog is not an item.
+ */
+fun isVaultHiddenRecord(notes: String): Boolean {
+    val index = notes.indexOf(GENERIC_PASSWORD_SENTINEL)
+    if (index < 0) return false
+    val raw = notes.substring(index + GENERIC_PASSWORD_SENTINEL.length).trim()
+    val parsed = runCatching { json.parseToJsonElement(raw) }.getOrNull() as? JsonObject
+    return parsed?.containsKey(GROUP_CATALOG_KEY) == true
+}
 
 /**
  * Reads a secure-note body. Notes without this marker are returned unchanged.
@@ -84,6 +96,7 @@ fun genericPasswordSummary(text: String): String {
  */
 object GenericPasswordMemory {
     private val texts = ConcurrentHashMap<String, String>()
+    private val hidden = ConcurrentHashMap.newKeySet<String>()
     private val revisions = ConcurrentHashMap<String, String>()
     private val tickState = mutableIntStateOf(0)
 
@@ -96,6 +109,16 @@ object GenericPasswordMemory {
     fun text(id: String): String? = texts[id]
 
     /**
+     * True when [id] is a generic password, not a normal secure note.
+     */
+    fun isGeneric(id: String): Boolean = texts.containsKey(id)
+
+    /**
+     * True when [id] is a hidden catalog record and must stay out of the vault.
+     */
+    fun isHidden(id: String): Boolean = hidden.contains(id)
+
+    /**
      * Whether [id] was already indexed at [revision].
      */
     fun isCurrent(id: String, revision: String): Boolean = revisions[id] == revision
@@ -105,8 +128,19 @@ object GenericPasswordMemory {
      */
     fun remember(id: String, text: String, revision: String? = null) {
         texts[id] = text
+        hidden.remove(id)
         if (revision != null) revisions[id] = revision
         tickState.intValue++
+    }
+
+    /**
+     * Marks [id] as a catalog record. It is not a generic password.
+     */
+    fun hide(id: String, revision: String? = null) {
+        val removed = texts.remove(id) != null
+        val added = hidden.add(id)
+        if (revision != null) revisions[id] = revision
+        if (removed || added) tickState.intValue++
     }
 
     /**
@@ -114,8 +148,9 @@ object GenericPasswordMemory {
      */
     fun forget(id: String, revision: String? = null) {
         val removed = texts.remove(id) != null
+        val unhidden = hidden.remove(id)
         if (revision != null) revisions[id] = revision
-        if (removed) tickState.intValue++
+        if (removed || unhidden) tickState.intValue++
     }
 }
 
@@ -145,6 +180,10 @@ suspend fun indexGenericPasswords(
             return@forEach
         }
         val view = runCatching { decrypt(json.toEncryptedSdkCipher()) }.getOrNull()
+        if (view?.notes?.let(::isVaultHiddenRecord) == true) {
+            GenericPasswordMemory.hide(json.id, revision)
+            return@forEach
+        }
         val split = view?.notes?.let(::splitGenericPassword)
         if (split != null && split.isGeneric) {
             GenericPasswordMemory.remember(json.id, split.text, revision)

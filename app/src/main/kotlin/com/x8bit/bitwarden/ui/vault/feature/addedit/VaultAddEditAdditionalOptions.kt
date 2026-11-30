@@ -64,7 +64,7 @@ fun LazyListScope.vaultAddEditAdditionalOptions(
             }
         }
 
-        if (commonState.isUnlockWithPasswordEnabled) {
+        if (commonState.isUnlockWithPasswordEnabled && !commonState.genericPassword) {
             item(key = "MasterPasswordRepromptToggle") {
                 Column(
                     modifier = Modifier

@@ -20,7 +20,9 @@ fun VaultItemListingState.ItemListingType.toSearchType(): SearchType =
 
         is VaultItemListingState.ItemListingType.Vault.Identity -> SearchType.Vault.Identities
         is VaultItemListingState.ItemListingType.Vault.Login -> SearchType.Vault.Logins
-        is VaultItemListingState.ItemListingType.Vault.SecureNote -> SearchType.Vault.SecureNotes
+        is VaultItemListingState.ItemListingType.Vault.SecureNote,
+        is VaultItemListingState.ItemListingType.Vault.GenericPassword,
+            -> SearchType.Vault.SecureNotes
         is VaultItemListingState.ItemListingType.Vault.SshKey -> SearchType.Vault.SshKeys
         is VaultItemListingState.ItemListingType.Vault.BankAccount -> {
             SearchType.Vault.BankAccounts
@@ -59,7 +61,9 @@ fun VaultItemListingState.ItemListingType.Vault.toVaultItemCipherType(): VaultIt
     when (this) {
         is VaultItemListingState.ItemListingType.Vault.Card -> VaultItemCipherType.CARD
         is VaultItemListingState.ItemListingType.Vault.Identity -> VaultItemCipherType.IDENTITY
-        is VaultItemListingState.ItemListingType.Vault.SecureNote -> VaultItemCipherType.SECURE_NOTE
+        is VaultItemListingState.ItemListingType.Vault.SecureNote,
+        is VaultItemListingState.ItemListingType.Vault.GenericPassword,
+            -> VaultItemCipherType.SECURE_NOTE
         is VaultItemListingState.ItemListingType.Vault.SshKey -> VaultItemCipherType.SSH_KEY
         is VaultItemListingState.ItemListingType.Vault.BankAccount -> {
             VaultItemCipherType.BANK_ACCOUNT

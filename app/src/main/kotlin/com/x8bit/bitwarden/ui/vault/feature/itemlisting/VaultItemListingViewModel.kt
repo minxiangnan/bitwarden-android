@@ -926,6 +926,15 @@ class VaultItemListingViewModel @AssistedInject constructor(
                 }
             }
 
+            is VaultItemListingState.ItemListingType.Vault.GenericPassword -> {
+                sendEvent(
+                    VaultItemListingEvent.NavigateToAddVaultItem(
+                        vaultItemCipherType = VaultItemCipherType.SECURE_NOTE,
+                        genericPassword = true,
+                    ),
+                )
+            }
+
             is VaultItemListingState.ItemListingType.Vault -> {
                 sendEvent(
                     VaultItemListingEvent.NavigateToAddVaultItem(
@@ -3112,6 +3121,7 @@ data class VaultItemListingState(
             ItemListingType.Vault.Identity,
             ItemListingType.Vault.Login,
             ItemListingType.Vault.SecureNote,
+            ItemListingType.Vault.GenericPassword,
             ItemListingType.Vault.SshKey,
             ItemListingType.Vault.BankAccount,
             ItemListingType.Vault.License,
@@ -3576,6 +3586,14 @@ data class VaultItemListingState(
              */
             data object SecureNote : Vault() {
                 override val titleText: Text get() = BitwardenString.secure_notes.asText()
+                override val hasFab: Boolean get() = true
+            }
+
+            /**
+             * A generic password item listing.
+             */
+            data object GenericPassword : Vault() {
+                override val titleText: Text get() = BitwardenString.zh_generic_password.asText()
                 override val hasFab: Boolean get() = true
             }
 

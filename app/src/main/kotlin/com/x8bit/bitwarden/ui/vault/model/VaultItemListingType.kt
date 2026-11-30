@@ -33,6 +33,12 @@ sealed class VaultItemListingType {
     data object SecureNote : VaultItemListingType()
 
     /**
+     * A generic password listing. These are secure notes marked `zh.kind=generic`.
+     */
+    @Serializable
+    data object GenericPassword : VaultItemListingType()
+
+    /**
      * A Card listing.
      */
     @Serializable

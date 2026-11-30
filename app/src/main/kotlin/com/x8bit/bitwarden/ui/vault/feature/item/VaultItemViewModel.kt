@@ -26,6 +26,7 @@ import com.bitwarden.vault.CipherView
 import com.bitwarden.vault.FolderView
 import com.x8bit.bitwarden.data.auth.repository.AuthRepository
 import com.x8bit.bitwarden.data.auth.repository.model.BreachCountResult
+import com.x8bit.bitwarden.data.auth.repository.model.ValidatePasswordResult
 import com.x8bit.bitwarden.data.auth.repository.model.UserState
 import com.x8bit.bitwarden.data.billing.manager.PremiumStateManager
 import com.x8bit.bitwarden.data.platform.manager.clipboard.BitwardenClipboardManager
@@ -323,6 +324,15 @@ class VaultItemViewModel @AssistedInject constructor(
             is VaultItemAction.Common.CloseClick -> handleCloseClick()
             is VaultItemAction.Common.DismissDialogClick -> handleDismissDialogClick()
             is VaultItemAction.Common.EditClick -> handleEditClick()
+            is VaultItemAction.Common.RequestGenericReprompt -> {
+                updateDialogState(
+                    VaultItemState.DialogState.GenericReprompt(purpose = action.purpose),
+                )
+            }
+
+            is VaultItemAction.Common.SubmitGenericReprompt -> {
+                handleSubmitGenericReprompt(action)
+            }
             is VaultItemAction.Common.RefreshClick -> handleRefreshClick()
             is VaultItemAction.Common.CopyCustomHiddenFieldClick -> {
                 handleCopyCustomHiddenFieldClick(action)
@@ -391,12 +401,69 @@ class VaultItemViewModel @AssistedInject constructor(
     }
 
     private fun handleEditClick() {
+        val content = state.viewState.asContentOrNull()
+        if (content?.common?.requiresReprompt == true && !state.genericSecretUnlocked) {
+            updateDialogState(
+                VaultItemState.DialogState.GenericReprompt(
+                    purpose = VaultItemState.DialogState.GenericReprompt.EDIT,
+                ),
+            )
+            return
+        }
+        navigateToEdit()
+    }
+
+    private fun navigateToEdit() {
         sendEvent(
             VaultItemEvent.NavigateToAddEdit(
                 itemId = state.vaultItemId,
                 isClone = false,
                 type = state.cipherType,
             ),
+        )
+    }
+
+    private fun handleSubmitGenericReprompt(
+        action: VaultItemAction.Common.SubmitGenericReprompt,
+    ) {
+        viewModelScope.launch {
+            when (val result = authRepository.validatePassword(action.password)) {
+                is ValidatePasswordResult.Error -> {
+                    updateDialogState(
+                        VaultItemState.DialogState.Generic(
+                            message = BitwardenString.generic_error_message.asText(),
+                            error = result.error,
+                        ),
+                    )
+                }
+
+                is ValidatePasswordResult.Success -> {
+                    if (!result.isValid) {
+                        updateDialogState(
+                            VaultItemState.DialogState.Generic(
+                                message = BitwardenString.invalid_master_password.asText(),
+                            ),
+                        )
+                        return@launch
+                    }
+                    mutableStateFlow.update { it.copy(genericSecretUnlocked = true, dialog = null) }
+                    when (action.purpose) {
+                        VaultItemState.DialogState.GenericReprompt.COPY -> {
+                            copyVisibleGenericPassword()
+                        }
+
+                        VaultItemState.DialogState.GenericReprompt.EDIT -> navigateToEdit()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun copyVisibleGenericPassword() {
+        val notes = state.viewState.asContentOrNull()?.common?.notes.orEmpty()
+        clipboardManager.setText(
+            text = notes,
+            toastDescriptorOverride = BitwardenString.notes.asText(),
         )
     }
 
@@ -637,12 +704,23 @@ class VaultItemViewModel @AssistedInject constructor(
     }
 
     private fun handleCopyNotesClick() {
-        onContent { content ->
-            clipboardManager.setText(
-                text = content.common.notes.orEmpty(),
-                toastDescriptorOverride = BitwardenString.notes.asText(),
+        val content = state.viewState.asContentOrNull() ?: return
+        if (
+            content.common.genericPassword &&
+            content.common.requiresReprompt &&
+            !state.genericSecretUnlocked
+        ) {
+            updateDialogState(
+                VaultItemState.DialogState.GenericReprompt(
+                    purpose = VaultItemState.DialogState.GenericReprompt.COPY,
+                ),
             )
+            return
         }
+        clipboardManager.setText(
+            text = content.common.notes.orEmpty(),
+            toastDescriptorOverride = BitwardenString.notes.asText(),
+        )
     }
 
     //endregion Common Handlers
@@ -1865,6 +1943,7 @@ data class VaultItemState(
     val baseIconUrl: String,
     val isIconLoadingDisabled: Boolean,
     val hasPremium: Boolean,
+    val genericSecretUnlocked: Boolean = false,
 ) : Parcelable {
 
     /**
@@ -2049,6 +2128,7 @@ data class VaultItemState(
                 val hasOrganizations: Boolean,
                 val isInAppUpgradeAvailable: Boolean,
                 val genericPassword: Boolean = false,
+                val requiresReprompt: Boolean = false,
             ) : Parcelable {
 
                 /**
@@ -2486,6 +2566,23 @@ data class VaultItemState(
          */
         @Parcelize
         data object RestoreItemDialog : DialogState()
+
+        /**
+         * Asks for the master password before a generic password is shown, copied, or edited.
+         */
+        @Parcelize
+        data class GenericReprompt(
+            val purpose: String,
+        ) : DialogState() {
+            /**
+             * Names the action that asked for the master password.
+             */
+            companion object {
+                const val REVEAL: String = "reveal"
+                const val COPY: String = "copy"
+                const val EDIT: String = "edit"
+            }
+        }
     }
 }
 
@@ -2653,6 +2750,21 @@ sealed class VaultItemAction {
          * The user has clicked the edit button.
          */
         data object EditClick : Common()
+
+        /**
+         * The user tried to reveal or copy a generic password that requires the master password.
+         */
+        data class RequestGenericReprompt(
+            val purpose: String,
+        ) : Common()
+
+        /**
+         * The user submitted the master password for a generic password.
+         */
+        data class SubmitGenericReprompt(
+            val password: String,
+            val purpose: String,
+        ) : Common()
 
         /**
          * The user has clicked the refresh button.
