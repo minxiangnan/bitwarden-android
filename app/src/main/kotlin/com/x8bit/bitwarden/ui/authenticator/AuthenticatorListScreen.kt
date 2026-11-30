@@ -566,9 +566,14 @@ fun AuthenticatorListScreen(
                         onMoveTop = {
                             viewModel.trySendAction(AuthenticatorListAction.MoveTo(row.id, 0))
                         },
+                        canAssign = state.groupChoices.isNotEmpty(),
                         onAssign = {
                             viewModel.trySendAction(
-                                AuthenticatorListAction.ShowAssign(row.id, row.title),
+                                AuthenticatorListAction.ShowAssign(
+                                    row.id,
+                                    row.title,
+                                    row.groupId,
+                                ),
                             )
                         },
                         onTrash = {
@@ -616,6 +621,7 @@ internal fun AuthenticatorCard(
     onRestore: () -> Unit,
     onDelete: () -> Unit,
     onAssign: () -> Unit = {},
+    canAssign: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     var menu by rememberSaveable(row.id) { mutableStateOf(false) }
@@ -667,6 +673,7 @@ internal fun AuthenticatorCard(
                     onMoveDown = onMoveDown,
                     onMoveTop = onMoveTop,
                     onAssign = onAssign,
+                    canAssign = canAssign,
                     onTrash = onTrash,
                     onRestore = onRestore,
                     onDelete = onDelete,
@@ -698,6 +705,7 @@ private fun AuthenticatorCardMenu(
     onMoveDown: () -> Unit,
     onMoveTop: () -> Unit,
     onAssign: () -> Unit,
+    canAssign: Boolean,
     onTrash: () -> Unit,
     onRestore: () -> Unit,
     onDelete: () -> Unit,
@@ -745,13 +753,16 @@ private fun AuthenticatorCardMenu(
                     },
                 )
             }
-            DropdownMenuItem(
-                text = { Text(stringResource(BitwardenString.zh_authenticator_assign_group)) },
-                onClick = {
-                    onDismiss()
-                    onAssign()
-                },
-            )
+            if (canAssign) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(BitwardenString.zh_authenticator_move_to_group)) },
+                    onClick = {
+                        onDismiss()
+                        onAssign()
+                    },
+                    modifier = Modifier.testTag("AuthenticatorMoveToGroup"),
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(BitwardenString.delete)) },
                 onClick = {
@@ -866,6 +877,7 @@ private fun AuthenticatorListDialogs(
             AssignGroupDialog(
                 name = dialog.name,
                 groups = groups,
+                currentGroupId = dialog.groupId,
                 onDismiss = onDismiss,
                 onAssign = { groupId -> onAssign(dialog.id, groupId) },
             )
