@@ -64,7 +64,7 @@ fun BitwardenSnackbar(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    color = BitwardenTheme.colorScheme.background.alert,
+                    color = BitwardenTheme.colorScheme.text.primary,
                     shape = BitwardenTheme.shapes.snackbar,
                 )
                 // I there is no explicit dismiss action, the Snackbar can be dismissed by clicking
@@ -82,14 +82,14 @@ fun BitwardenSnackbar(
                 bitwardenSnackbarData.messageHeader?.let {
                     Text(
                         text = it(),
-                        color = BitwardenTheme.colorScheme.text.reversed,
+                        color = BitwardenTheme.colorScheme.background.primary,
                         style = BitwardenTheme.typography.titleSmall,
                     )
                     Spacer(Modifier.height(4.dp))
                 }
                 Text(
                     text = bitwardenSnackbarData.message(),
-                    color = BitwardenTheme.colorScheme.text.reversed,
+                    color = BitwardenTheme.colorScheme.background.primary,
                     style = if (bitwardenSnackbarData.messageHeader != null) {
                         BitwardenTheme.typography.bodyMedium
                     } else {
@@ -103,7 +103,7 @@ fun BitwardenSnackbar(
                         label = it(),
                         onClick = onActionClick,
                         colors = bitwardenOutlinedButtonColors(
-                            contentColor = BitwardenTheme.colorScheme.text.reversed,
+                            contentColor = BitwardenTheme.colorScheme.background.primary,
                             outlineColor = BitwardenTheme
                                 .colorScheme
                                 .outlineButton
@@ -117,8 +117,8 @@ fun BitwardenSnackbar(
                     onClick = onDismiss,
                     vectorIconRes = BitwardenDrawable.ic_close,
                     contentDescription = stringResource(BitwardenString.close),
-                    contentColor = BitwardenTheme.colorScheme.icon.reversed,
-                    focusColor = BitwardenTheme.colorScheme.icon.reversed,
+                    contentColor = BitwardenTheme.colorScheme.background.primary,
+                    focusColor = BitwardenTheme.colorScheme.background.primary,
                 )
             }
         }

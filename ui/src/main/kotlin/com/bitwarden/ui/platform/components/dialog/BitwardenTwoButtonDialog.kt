@@ -3,7 +3,6 @@ package com.bitwarden.ui.platform.components.dialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
@@ -27,7 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.bitwarden.ui.platform.base.util.toAnnotatedString
-import com.bitwarden.ui.platform.components.button.BitwardenTextButton
+import com.bitwarden.ui.platform.components.button.BitwardenFilledButton
+import com.bitwarden.ui.platform.components.button.BitwardenFilledErrorButton
+import com.bitwarden.ui.platform.components.button.BitwardenOutlinedButton
+import com.bitwarden.ui.platform.components.button.color.bitwardenOutlinedButtonColors
 import com.bitwarden.ui.platform.components.dialog.model.BitwardenTwoButtonDialogData
 import com.bitwarden.ui.platform.components.dialog.util.maxDialogHeight
 import com.bitwarden.ui.platform.components.dialog.util.maxDialogWidth
@@ -159,6 +162,7 @@ fun BitwardenTwoButtonDialog(
     ) {
         val configuration = LocalConfiguration.current
         val scrollState = rememberScrollState()
+        val shape = BitwardenTheme.shapes.dialog
         Column(
             modifier = Modifier
                 .semantics {
@@ -171,10 +175,10 @@ fun BitwardenTwoButtonDialog(
                 .requiredWidthIn(
                     max = configuration.maxDialogWidth,
                 )
-                // This background is necessary for the dialog to not be transparent.
+                .clip(shape)
                 .background(
-                    color = BitwardenTheme.colorScheme.background.primary,
-                    shape = BitwardenTheme.shapes.dialog,
+                    color = BitwardenTheme.colorScheme.background.secondary,
+                    shape = shape,
                 ),
             horizontalAlignment = Alignment.End,
         ) {
@@ -208,29 +212,59 @@ fun BitwardenTwoButtonDialog(
             if (scrollState.canScrollForward) {
                 BitwardenHorizontalDivider()
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.End,
-                modifier = Modifier.padding(horizontal = 8.dp),
-            ) {
-                BitwardenTextButton(
-                    modifier = Modifier
-                        .testTag("DismissAlertButton")
-                        .padding(horizontal = 4.dp),
-                    label = dismissButtonText,
-                    contentColor = dismissTextColor,
-                    onClick = onDismissClick,
-                )
-                BitwardenTextButton(
-                    modifier = Modifier
-                        .testTag("AcceptAlertButton")
-                        .padding(horizontal = 4.dp),
-                    label = confirmButtonText,
-                    contentColor = confirmTextColor,
-                    onClick = onConfirmClick,
-                )
-            }
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+            DialogActions(
+                confirmButtonText = confirmButtonText,
+                dismissButtonText = dismissButtonText,
+                confirmIsError = confirmTextColor == BitwardenTheme.colorScheme.status.error,
+                dismissTextColor = dismissTextColor,
+                onConfirmClick = onConfirmClick,
+                onDismissClick = onDismissClick,
+            )
+            Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+}
+
+@Composable
+private fun DialogActions(
+    confirmButtonText: String,
+    dismissButtonText: String,
+    confirmIsError: Boolean,
+    dismissTextColor: Color,
+    onConfirmClick: () -> Unit,
+    onDismissClick: () -> Unit,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+    ) {
+        if (confirmIsError) {
+            BitwardenFilledErrorButton(
+                label = confirmButtonText,
+                onClick = onConfirmClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(tag = "AcceptAlertButton"),
+            )
+        } else {
+            BitwardenFilledButton(
+                label = confirmButtonText,
+                onClick = onConfirmClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(tag = "AcceptAlertButton"),
+            )
+        }
+        BitwardenOutlinedButton(
+            label = dismissButtonText,
+            onClick = onDismissClick,
+            colors = bitwardenOutlinedButtonColors(contentColor = dismissTextColor),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(tag = "DismissAlertButton"),
+        )
     }
 }

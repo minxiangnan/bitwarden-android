@@ -3,7 +3,6 @@ package com.bitwarden.ui.platform.components.dialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -26,6 +26,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.bitwarden.ui.platform.components.button.BitwardenFilledButton
 import com.bitwarden.ui.platform.components.button.BitwardenTextButton
 import com.bitwarden.ui.platform.components.dialog.util.maxDialogHeight
 import com.bitwarden.ui.platform.components.dialog.util.maxDialogWidth
@@ -61,6 +62,7 @@ fun BitwardenBasicDialog(
     ) {
         val configuration = LocalConfiguration.current
         val scrollState = rememberScrollState()
+        val shape = BitwardenTheme.shapes.dialog
         Column(
             modifier = Modifier
                 .semantics {
@@ -69,9 +71,10 @@ fun BitwardenBasicDialog(
                 }
                 .requiredHeightIn(max = configuration.maxDialogHeight)
                 .requiredWidthIn(max = configuration.maxDialogWidth)
+                .clip(shape)
                 .background(
-                    color = BitwardenTheme.colorScheme.background.primary,
-                    shape = BitwardenTheme.shapes.dialog,
+                    color = BitwardenTheme.colorScheme.background.secondary,
+                    shape = shape,
                 ),
             horizontalAlignment = Alignment.End,
         ) {
@@ -105,11 +108,12 @@ fun BitwardenBasicDialog(
             if (scrollState.canScrollForward) {
                 BitwardenHorizontalDivider()
             }
-            Spacer(modifier = Modifier.height(height = 24.dp))
-
-            FlowRow(
-                horizontalArrangement = Arrangement.End,
-                modifier = Modifier.padding(horizontal = 16.dp),
+            Spacer(modifier = Modifier.height(height = 16.dp))
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
             ) {
                 throwable?.let { error ->
                     BitwardenTextButton(
@@ -119,19 +123,19 @@ fun BitwardenBasicDialog(
                             onDismissRequest()
                         },
                         modifier = Modifier
-                            .testTag(tag = "ShareErrorDetailsAlertButton")
-                            .padding(horizontal = 4.dp),
+                            .fillMaxWidth()
+                            .testTag(tag = "ShareErrorDetailsAlertButton"),
                     )
                 }
-                BitwardenTextButton(
+                BitwardenFilledButton(
                     label = confirmButtonLabel,
                     onClick = onDismissRequest,
                     modifier = Modifier
-                        .testTag(tag = "AcceptAlertButton")
-                        .padding(horizontal = 4.dp),
+                        .fillMaxWidth()
+                        .testTag(tag = "AcceptAlertButton"),
                 )
             }
-            Spacer(modifier = Modifier.height(height = 24.dp))
+            Spacer(modifier = Modifier.height(height = 16.dp))
         }
     }
 }
