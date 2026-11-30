@@ -7,6 +7,7 @@ import com.bitwarden.network.model.McpEntryRequestJson
 import com.bitwarden.network.model.McpEntrySummaryJson
 import com.bitwarden.network.model.McpIssuedTokenJson
 import com.bitwarden.network.util.httpStatusCode
+import com.bitwarden.vault.CipherListViewType
 import com.bitwarden.vault.Folder
 import com.bitwarden.vault.FolderView
 import com.x8bit.bitwarden.data.auth.repository.AuthRepository
@@ -35,6 +36,22 @@ import com.x8bit.bitwarden.data.authenticator.group.normalizeGroupName
 import com.x8bit.bitwarden.data.authenticator.group.notesExtrasWithGroup
 import com.x8bit.bitwarden.data.authenticator.group.readGroupCatalog
 import com.x8bit.bitwarden.data.authenticator.group.reorderGroupRecords
+import com.x8bit.bitwarden.data.authenticator.link.LinkedLogin
+import com.x8bit.bitwarden.data.authenticator.link.applyLinkWrite
+import com.x8bit.bitwarden.data.authenticator.link.authenticatorUri
+import com.x8bit.bitwarden.data.authenticator.link.canBindToLogin
+import com.x8bit.bitwarden.data.authenticator.link.draftUri
+import com.x8bit.bitwarden.data.authenticator.link.loginLink
+import com.x8bit.bitwarden.data.authenticator.link.loginTotpParts
+import com.x8bit.bitwarden.data.authenticator.link.planLinkWrites
+import com.x8bit.bitwarden.data.authenticator.link.projectAuthenticatorEntries
+import com.x8bit.bitwarden.data.authenticator.link.projectedCipherId
+import com.x8bit.bitwarden.data.authenticator.link.withLoginLink
+import com.x8bit.bitwarden.data.authenticator.otp.toOtpAuthUri
+import com.x8bit.bitwarden.data.autofill.util.login
+import com.x8bit.bitwarden.data.platform.util.isActive
+import com.x8bit.bitwarden.data.vault.manager.model.GetCipherResult
+import com.x8bit.bitwarden.data.vault.repository.model.UpdateCipherResult
 import kotlinx.serialization.json.JsonObject
 import com.x8bit.bitwarden.data.authenticator.meta.joinAuthenticatorNotes
 import com.x8bit.bitwarden.data.authenticator.meta.kindFromStored
@@ -129,6 +146,10 @@ class AuthenticatorRepository @Inject constructor(
     private var mcpSalt: String? = null
     private var stashedDraft: AuthenticatorDraft? = null
     private val mutableScanNotice = MutableStateFlow<String?>(null)
+    private val mutableOpen = MutableStateFlow<String?>(null)
+    private var lastRows: List<AuthenticatorEntryJson>? = null
+    private var serverEntries: List<AuthenticatorEntryView> = emptyList()
+    private var applyingLinks: Boolean = false
 
     /**
      * Decrypted entries for the active unlocked user.
@@ -140,6 +161,11 @@ class AuthenticatorRepository @Inject constructor(
      * when the scanner is still covering the list.
      */
     val scanNotice: StateFlow<String?> = mutableScanNotice.asStateFlow()
+
+    /**
+     * Entry the login editor asked the authenticator tab to open. Consumed once.
+     */
+    val pendingOpen: StateFlow<String?> = mutableOpen.asStateFlow()
 
     /**
      * MCP token status for the active user.
@@ -164,6 +190,9 @@ class AuthenticatorRepository @Inject constructor(
                     refresh()
                 }
             }
+            .launchIn(scope)
+        vaultRepository.decryptCipherListResultStateFlow
+            .onEach { republishLinks() }
             .launchIn(scope)
     }
 
@@ -247,13 +276,131 @@ class AuthenticatorRepository @Inject constructor(
     /**
      * Creates or replaces an entry. Trash and restore go through the same path.
      */
-    suspend fun save(entryId: String?, draft: AuthenticatorDraft): Result<Unit> =
-        mutate(entryId, draft, draft.sortOrderOrZero(entryId))
+    suspend fun save(entryId: String?, draft: AuthenticatorDraft): Result<Unit> {
+        val cipherId = entryId?.let { projectedCipherId(it) }
+        if (cipherId != null) return saveProjected(cipherId, draft)
+        return mutate(entryId, draft, draft.sortOrderOrZero(entryId))
+    }
+
+    /**
+     * Asks the authenticator tab to open the projected row for [cipherId].
+     */
+    fun requestOpen(entryId: String) {
+        mutableOpen.value = entryId
+    }
+
+    /**
+     * Takes the pending open request, if the list has not already handled it.
+     */
+    fun consumeOpen(): String? {
+        val id = mutableOpen.value
+        mutableOpen.value = null
+        return id
+    }
+
+    /**
+     * Standalone rows the login editor can bind. A row already bound to another login is omitted.
+     */
+    fun bindableAuthenticators(cipherId: String?): List<AuthenticatorEntryView> {
+        val logins = currentLogins()
+        return serverEntries.filter { canBindToLogin(it, cipherId, logins) }
+    }
+
+    /**
+     * Writes [raw] onto the login as an otpauth URI. Does not create an authenticator row.
+     */
+    suspend fun writeLoginTotp(
+        cipherId: String,
+        raw: String,
+        account: String,
+        issuer: String,
+    ): Result<Unit> {
+        val uri = authenticatorUri(raw, account, issuer)
+            ?: return Result.failure(IllegalArgumentException("密钥无效"))
+        return storeLoginTotp(cipherId, uri).onSuccess { republishLinks() }
+    }
+
+    /**
+     * Points [cipherId] at an existing authenticator row. The previous code is kept as its own row.
+     */
+    suspend fun bindAuthenticator(cipherId: String, entryId: String): Result<Unit> {
+        val entry = serverEntries.firstOrNull { it.id == entryId }
+            ?: return Result.failure(IllegalStateException("找不到这条验证码"))
+        if (!canBindToLogin(entry, cipherId, currentLogins())) {
+            return Result.failure(IllegalStateException("这条验证码已经关联了别的登录"))
+        }
+        val current = currentLogins().firstOrNull { it.id == cipherId }
+        if (current != null && loginTotpParts(current) != null) {
+            val detached = unlinkLogin(cipherId, current.totp)
+            if (detached.isFailure) return detached
+        }
+        val stored = storeLoginTotp(cipherId, toOtpAuthUri(entry))
+        if (stored.isFailure) return stored
+        val stamped = mutate(
+            entryId = entry.id,
+            draft = entry.toDraft().copy(
+                extras = entry.extras.withLoginLink(cipherId),
+                extrasProvided = true,
+                baseRevision = entry.revisionDate,
+            ),
+            sortOrder = entry.sortOrder,
+            refreshAfter = true,
+        )
+        return stamped
+    }
+
+    /**
+     * Clears the login TOTP and keeps a standalone row without [LOGIN_LINK_KEY].
+     * The authenticator entry is not deleted.
+     */
+    suspend fun unlinkLogin(cipherId: String, totp: String): Result<Unit> {
+        val parts = loginTotpParts(LinkedLogin(cipherId, name = "", username = "", totp = totp))
+        val donor = donorFor(cipherId, parts?.secret)
+        if (donor != null) {
+            val cleared = mutate(
+                entryId = donor.id,
+                draft = donor.toDraft().copy(
+                    extras = donor.extras.withLoginLink(null),
+                    extrasProvided = true,
+                    baseRevision = donor.revisionDate,
+                ),
+                sortOrder = donor.sortOrder,
+                refreshAfter = false,
+            )
+            if (cleared.isFailure) return cleared
+        } else if (parts != null) {
+            val created = mutate(
+                entryId = null,
+                draft = AuthenticatorDraft(
+                    name = parts.account,
+                    issuer = parts.issuer,
+                    secret = parts.secret,
+                    algorithm = parts.algorithm,
+                    digits = parts.digits,
+                    period = parts.period,
+                    kind = parts.kind,
+                    counter = parts.counter,
+                    extras = JsonObject(emptyMap()),
+                    extrasProvided = true,
+                ),
+                sortOrder = serverEntries.size,
+                refreshAfter = false,
+            )
+            if (created.isFailure) return created
+        }
+        val clearedLogin = storeLoginTotp(cipherId, null)
+        if (clearedLogin.isFailure) return clearedLogin
+        refresh()
+        return Result.success(Unit)
+    }
 
     /**
      * Moves an entry to the trash by setting the notes trailer.
      */
     suspend fun moveToTrash(entryId: String): Result<Unit> {
+        if (projectedCipherId(entryId) != null) {
+            return Result.failure(IllegalStateException("这是登录上的验证码，请在登录里解除关联"))
+        }
         val entry = find(entryId) ?: return Result.failure(IllegalStateException("找不到这条验证码"))
         val saved = save(entryId, entry.toDraft(deletedAt = Instant.now().toString()))
         if (saved.isSuccess) {
@@ -274,6 +421,9 @@ class AuthenticatorRepository @Inject constructor(
      * Permanently deletes an entry.
      */
     suspend fun deleteForever(entryId: String): Result<Unit> {
+        if (projectedCipherId(entryId) != null) {
+            return Result.failure(IllegalStateException("这是登录上的验证码，请在登录里解除关联"))
+        }
         if (!mutableEntries.value.editable) {
             return Result.failure(IllegalStateException("离线时不能删除"))
         }
@@ -301,7 +451,7 @@ class AuthenticatorRepository @Inject constructor(
         for ((id, order) in orders) {
             val entry = find(id)
             if (entry != null && entry.order != order) {
-                val saved = mutate(id, entry.toDraft().copy(order = order), entry.sortOrder)
+                val saved = save(id, entry.toDraft().copy(order = order))
                 if (saved.isFailure) return saved
             }
         }
@@ -704,6 +854,7 @@ class AuthenticatorRepository @Inject constructor(
         entryId: String?,
         draft: AuthenticatorDraft,
         sortOrder: Int,
+        refreshAfter: Boolean = true,
     ): Result<Unit> {
         val userId = activeUnlockedUserId()
             ?: return Result.failure(IllegalStateException("请先解锁"))
@@ -735,7 +886,7 @@ class AuthenticatorRepository @Inject constructor(
         }
         return result.fold(
             onSuccess = {
-                refresh()
+                if (refreshAfter) refresh()
                 Result.success(Unit)
             },
             onFailure = { error ->
@@ -757,8 +908,14 @@ class AuthenticatorRepository @Inject constructor(
         status: AuthenticatorSyncStatus,
         message: String?,
     ) {
-        val views = rows.map { decryptRow(userId, it) }
-            .withCipherOrders(loginOrdersBySecret(vaultRepository))
+        lastRows = rows
+        val orders = loginOrdersBySecret(vaultRepository)
+        val views = rows.map { decryptRow(userId, it) }.withCipherOrders(orders)
+        val logins = currentLogins()
+        serverEntries = views
+        val prepared = syncLinks(views, logins, status)
+        serverEntries = prepared
+        val visible = projectAuthenticatorEntries(prepared, logins).withCipherOrders(orders)
         val syncedAt = if (status == AuthenticatorSyncStatus.READY) {
             System.currentTimeMillis()
         } else {
@@ -766,13 +923,152 @@ class AuthenticatorRepository @Inject constructor(
         }
         mutableEntries.value = AuthenticatorSnapshot(
             status = status,
-            entries = views,
+            entries = visible,
             recentIds = diskSource.readRecent(userId),
             mcpAliases = mutableEntries.value.mcpAliases,
             message = message,
             editable = status == AuthenticatorSyncStatus.READY,
             syncedAtMillis = syncedAt,
         )
+    }
+
+    private suspend fun republishLinks() {
+        if (applyingLinks) return
+        val userId = activeUnlockedUserId() ?: return
+        val rows = lastRows ?: return
+        val snapshot = mutableEntries.value
+        if (
+            snapshot.status != AuthenticatorSyncStatus.READY &&
+            snapshot.status != AuthenticatorSyncStatus.OFFLINE
+        ) {
+            return
+        }
+        mutex.withLock {
+            publishRows(userId, rows, snapshot.status, snapshot.message)
+        }
+    }
+
+    private suspend fun syncLinks(
+        views: List<AuthenticatorEntryView>,
+        logins: List<LinkedLogin>,
+        status: AuthenticatorSyncStatus,
+    ): List<AuthenticatorEntryView> {
+        if (status != AuthenticatorSyncStatus.READY || applyingLinks) return views
+        val writes = planLinkWrites(views, logins)
+        if (writes.isEmpty()) return views
+        applyingLinks = true
+        var working = views
+        try {
+            for (write in writes) {
+                val entry = working.firstOrNull { it.id == write.id } ?: continue
+                val updated = applyLinkWrite(entry, write)
+                val pushed = mutate(
+                    entryId = entry.id,
+                    draft = entry.toDraft().copy(
+                        name = updated.name,
+                        issuer = updated.issuer,
+                        secret = updated.secret,
+                        algorithm = updated.algorithm,
+                        digits = updated.digits,
+                        period = updated.period,
+                        kind = updated.kind,
+                        extras = updated.extras,
+                        extrasProvided = true,
+                        baseRevision = entry.revisionDate,
+                    ),
+                    sortOrder = entry.sortOrder,
+                    refreshAfter = false,
+                )
+                if (pushed.isSuccess) {
+                    working = working.map { if (it.id == entry.id) updated else it }
+                    serverEntries = working
+                }
+            }
+            activeUnlockedUserId()?.let { userId -> relist(userId) }?.let { fresh ->
+                working = fresh
+            }
+        } finally {
+            applyingLinks = false
+        }
+        return working
+    }
+
+    private suspend fun relist(userId: String): List<AuthenticatorEntryView>? {
+        val listed = service.listEntries().getOrNull() ?: return null
+        diskSource.writeCache(userId, json.encodeToString(listed))
+        lastRows = listed
+        return listed
+            .map { decryptRow(userId, it) }
+            .withCipherOrders(loginOrdersBySecret(vaultRepository))
+    }
+
+    private fun currentLogins(): List<LinkedLogin> {
+        val data = vaultRepository.decryptCipherListResultStateFlow.value.data ?: return emptyList()
+        return data.successes.mapNotNull { cipher ->
+            if (cipher.type !is CipherListViewType.Login || !cipher.isActive) return@mapNotNull null
+            val id = cipher.id ?: return@mapNotNull null
+            val totp = cipher.login?.totp?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            LinkedLogin(
+                id = id,
+                name = cipher.name,
+                username = cipher.login?.username.orEmpty(),
+                totp = totp,
+            )
+        }
+    }
+
+    private suspend fun storeLoginTotp(cipherId: String, uri: String?): Result<Unit> {
+        val loaded = vaultRepository.getCipher(cipherId)
+        val cipher = (loaded as? GetCipherResult.Success)?.cipherView
+            ?: return Result.failure(IllegalStateException("找不到这条登录"))
+        val login = cipher.login ?: return Result.failure(IllegalStateException("找不到这条登录"))
+        if (login.totp == uri) return Result.success(Unit)
+        val updated = cipher.copy(login = login.copy(totp = uri))
+        return when (vaultRepository.updateCipher(cipherId, updated)) {
+            UpdateCipherResult.Success -> Result.success(Unit)
+            is UpdateCipherResult.Error -> Result.failure(
+                IllegalStateException("没有写回登录"),
+            )
+        }
+    }
+
+    private suspend fun saveProjected(cipherId: String, draft: AuthenticatorDraft): Result<Unit> {
+        val uri = draftUri(draft)
+        val stored = storeLoginTotp(cipherId, uri)
+        if (stored.isFailure) return stored
+        val donor = donorFor(cipherId, normalizeTotpSecret(draft.secret))
+        if (donor != null) {
+            val extras = (if (draft.extrasProvided) draft.extras else donor.extras)
+                .withLoginLink(cipherId)
+            val pushed = mutate(
+                entryId = donor.id,
+                draft = draft.copy(
+                    extras = extras,
+                    extrasProvided = true,
+                    baseRevision = donor.revisionDate,
+                    deletedAt = donor.deletedAt,
+                ),
+                sortOrder = donor.sortOrder,
+                refreshAfter = false,
+            )
+            if (pushed.isFailure) return pushed
+        }
+        refresh()
+        return Result.success(Unit)
+    }
+
+    private fun donorFor(cipherId: String, secret: String?): AuthenticatorEntryView? {
+        val linked = serverEntries.firstOrNull {
+            projectedCipherId(it.id) == null && it.extras.loginLink() == cipherId
+        }
+        if (linked != null) return linked
+        val normalized = secret?.let { normalizeTotpSecret(it) }.orEmpty()
+        if (normalized.isEmpty()) return null
+        return serverEntries.firstOrNull {
+            projectedCipherId(it.id) == null &&
+                !isGroupCatalog(it) &&
+                normalizeTotpSecret(it.secret) == normalized
+        }
     }
 
     private suspend fun decryptRow(
@@ -904,6 +1200,7 @@ class AuthenticatorRepository @Inject constructor(
 
     private fun find(entryId: String): AuthenticatorEntryView? =
         mutableEntries.value.entries.firstOrNull { it.id == entryId }
+            ?: serverEntries.firstOrNull { it.id == entryId }
 
     private fun activeUnlockedUserId(): String? {
         val userId = authRepository.userStateFlow.value?.activeUserId ?: return null
@@ -913,6 +1210,9 @@ class AuthenticatorRepository @Inject constructor(
     private fun clearSecrets() {
         mcpToken = null
         mcpSalt = null
+        lastRows = null
+        serverEntries = emptyList()
+        mutableOpen.value = null
         mutableEntries.value = AuthenticatorSnapshot(status = AuthenticatorSyncStatus.LOCKED)
         mutableMcp.value = McpAccessState()
     }

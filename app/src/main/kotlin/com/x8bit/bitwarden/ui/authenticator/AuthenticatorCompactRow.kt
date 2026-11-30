@@ -90,9 +90,11 @@ private const val OVERFLOW_DOT_BOTTOM = 0.78f
  * A stored favorite flag is not shown.
  */
 @Composable
+@Suppress("LongMethod")
 internal fun AuthenticatorIdentity(
     row: AuthenticatorRow,
     query: String,
+    onOpenLogin: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val nameStyle = BitwardenTheme.typography.titleSmall.copy(
@@ -132,6 +134,16 @@ internal fun AuthenticatorIdentity(
                     modifier = Modifier.padding(start = 6.dp),
                 )
             }
+        }
+        if (row.linkedLoginId != null) {
+            Text(
+                text = "已关联登录",
+                style = notesStyle,
+                color = BitwardenTheme.colorScheme.text.interaction,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .clickable { onOpenLogin?.invoke() },
+            )
         }
         if (row.notes.isNotBlank()) {
             HighlightedLine(

@@ -49,6 +49,7 @@ import com.x8bit.bitwarden.ui.tools.feature.send.viewsend.navigateToViewSend
 import com.x8bit.bitwarden.ui.vault.feature.addedit.navigateToVaultAddEdit
 import com.x8bit.bitwarden.ui.vault.feature.importlogins.navigateToImportLoginsScreen
 import com.x8bit.bitwarden.ui.vault.feature.item.navigateToVaultItem
+import com.x8bit.bitwarden.ui.vault.model.VaultItemCipherType
 import com.x8bit.bitwarden.ui.vault.feature.vault.VaultGraph
 import com.x8bit.bitwarden.ui.vault.feature.vault.vaultDestinations
 
@@ -98,7 +99,9 @@ private fun VaultUnlockedNavBarNavigationControllers.rememberTabNavEntries(
     onDimNavBarRequest: (shouldDim: Boolean) -> Unit,
 ): Map<VaultUnlockedNavBarGraph, List<NavEntry<NavKey>>> = mapOf(
     VaultUnlockedNavBarGraph.Authenticator to authenticator.rememberNavKeyEntries(
-        entryProvider = authenticatorEntryProvider(),
+        entryProvider = authenticatorEntryProvider(
+            vaultUnlockedNavigationController = vaultUnlockedNavigationController,
+        ),
     ),
     VaultUnlockedNavBarGraph.Vault to vault.rememberNavKeyEntries(
         entryProvider = vaultEntryProvider(
@@ -166,9 +169,20 @@ private fun VaultUnlockedNavBarNavigationControllers.vaultEntryProvider(
     )
 }
 
-private fun VaultUnlockedNavBarNavigationControllers.authenticatorEntryProvider():
-    (key: AuthenticatorGraph) -> NavEntry<AuthenticatorGraph> = entryProvider {
-    authenticatorDestinations(navigationController = authenticator)
+private fun VaultUnlockedNavBarNavigationControllers.authenticatorEntryProvider(
+    vaultUnlockedNavigationController: NavigationController<VaultUnlockedGraph>,
+): (key: AuthenticatorGraph) -> NavEntry<AuthenticatorGraph> = entryProvider {
+    authenticatorDestinations(
+        navigationController = authenticator,
+        onOpenLogin = { cipherId ->
+            vaultUnlockedNavigationController.navigateToVaultItem(
+                route = VaultUnlockedGraph.VaultItemRoute(
+                    vaultItemId = cipherId,
+                    cipherType = VaultItemCipherType.LOGIN,
+                ),
+            )
+        },
+    )
 }
 
 private fun VaultUnlockedNavBarNavigationControllers.sendEntryProvider(

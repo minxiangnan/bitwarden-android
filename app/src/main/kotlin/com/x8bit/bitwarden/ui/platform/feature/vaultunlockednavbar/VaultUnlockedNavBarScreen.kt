@@ -2,6 +2,7 @@ package com.x8bit.bitwarden.ui.platform.feature.vaultunlockednavbar
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,6 +28,17 @@ fun VaultUnlockedNavBarScreen(
     content: @Composable (onDimNavBarRequest: (shouldDim: Boolean) -> Unit) -> Unit,
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
+    val openRequest = hiltViewModel<AuthenticatorOpenRequestViewModel>()
+    val pendingOpen by openRequest.pendingOpen.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingOpen) {
+        if (
+            !pendingOpen.isNullOrBlank() &&
+            bottomNavigationController.root.backStack.last() !=
+            VaultUnlockedNavBarGraph.Authenticator
+        ) {
+            viewModel.trySendAction(VaultUnlockedNavBarAction.AuthenticatorTabClick)
+        }
+    }
 
     EventsEffect(viewModel = viewModel) { event ->
         bottomNavigationController.navigateToTabOrPopToRoot(route = event.tab.rootRoute)

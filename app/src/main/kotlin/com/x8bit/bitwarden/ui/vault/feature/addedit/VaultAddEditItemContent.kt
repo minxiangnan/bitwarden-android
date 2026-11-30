@@ -71,6 +71,7 @@ fun CoachMarkScope<AddEditItemCoachMark>.VaultAddEditContent(
     onCoachMarkTourComplete: () -> Unit,
     onCoachMarkDismissed: () -> Unit,
     shouldShowLearnAboutLoginsCard: Boolean,
+    onOpenAuthenticator: () -> Unit,
 ) {
     val launcher = permissionsManager.getLauncher(
         onResult = { isGranted ->
@@ -256,6 +257,10 @@ fun CoachMarkScope<AddEditItemCoachMark>.VaultAddEditContent(
                             launcher.launch(Manifest.permission.CAMERA)
                         }
                     },
+                    cipherId = state.common.originalCipher?.id,
+                    itemName = state.common.name,
+                    onTotpChanged = loginItemTypeHandlers.onTotpValueChange,
+                    onOpenAuthenticator = onOpenAuthenticator,
                     coachMarkScope = this@VaultAddEditContent,
                     onPreviousCoachMark = onPreviousCoachMark,
                     onNextCoachMark = onNextCoachMark,

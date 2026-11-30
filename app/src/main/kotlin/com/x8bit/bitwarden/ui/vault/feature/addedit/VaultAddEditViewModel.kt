@@ -1277,6 +1277,10 @@ class VaultAddEditViewModel @AssistedInject constructor(
                 handleLoginClearTotpKey()
             }
 
+            is VaultAddEditAction.ItemType.LoginType.SetTotp -> {
+                updateLoginContent { loginType -> loginType.copy(totp = action.totp) }
+            }
+
             is VaultAddEditAction.ItemType.LoginType.PasswordVisibilityChange -> {
                 handlePasswordVisibilityChange(action)
             }
@@ -4049,6 +4053,11 @@ sealed class VaultAddEditAction {
              * Represents the action to clear the totp code.
              */
             data object ClearTotpKeyClick : LoginType()
+
+            /**
+             * Replaces the login TOTP after the link card writes it.
+             */
+            data class SetTotp(val totp: String?) : LoginType()
 
             /**
              * Represents the action to open the username generator.

@@ -107,6 +107,7 @@ fun AuthenticatorListScreen(
     onTrash: () -> Unit,
     onMcp: () -> Unit,
     onGroups: () -> Unit,
+    onOpenLogin: (String) -> Unit,
     onBack: () -> Unit,
     viewModel: AuthenticatorListViewModel = hiltViewModel<
         AuthenticatorListViewModel,
@@ -121,6 +122,15 @@ fun AuthenticatorListScreen(
     val view = LocalView.current
     LaunchedEffect(viewModel) {
         viewModel.liveEntries.collect { viewModel.applySnapshot(it) }
+    }
+    LaunchedEffect(viewModel, trash) {
+        if (trash) return@LaunchedEffect
+        viewModel.pendingOpen.collect { id ->
+            if (!id.isNullOrBlank()) {
+                viewModel.consumeOpen()
+                onEdit(id)
+            }
+        }
     }
     val context = LocalContext.current
     val intentManager = LocalIntentManager.current
@@ -553,6 +563,9 @@ fun AuthenticatorListScreen(
                             viewModel.trySendAction(AuthenticatorListAction.CopyClick(row.id))
                         },
                         onEdit = { onEdit(row.id) },
+                        onOpenLogin = {
+                            row.linkedLoginId?.let(onOpenLogin)
+                        },
                         onMoveUp = {
                             viewModel.trySendAction(
                                 AuthenticatorListAction.MoveTo(row.id, index - 1),
@@ -614,6 +627,7 @@ internal fun AuthenticatorCard(
     allowCopy: Boolean = true,
     showDivider: Boolean = true,
     onEdit: () -> Unit,
+    onOpenLogin: () -> Unit = {},
     onMoveUp: () -> Unit = {},
     onMoveDown: () -> Unit = {},
     onMoveTop: () -> Unit = {},
@@ -651,7 +665,12 @@ internal fun AuthenticatorCard(
                         },
                     ),
             ) {
-                AuthenticatorIdentity(row = row, query = query, modifier = Modifier.weight(1f))
+                AuthenticatorIdentity(
+                    row = row,
+                    query = query,
+                    onOpenLogin = onOpenLogin,
+                    modifier = Modifier.weight(1f),
+                )
                 AuthenticatorCode(
                     row = row,
                     trash = trash,
