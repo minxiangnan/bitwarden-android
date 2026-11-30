@@ -1503,6 +1503,8 @@
     <string name="zh_update_later">稍后</string>
     <string name="zh_update_ignore">忽略此版本</string>
     <string name="zh_update_no_notes">没有发布说明。</string>
+    <string name="zh_update_expand">展开全部</string>
+    <string name="zh_update_collapse">收起</string>
     <string name="zh_update_downloading">正在下载</string>
     <string name="zh_update_downloading_percent">正在下载 %1$d%%</string>
     <string name="zh_update_latest">已是最新版本</string>
