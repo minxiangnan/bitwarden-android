@@ -306,6 +306,16 @@ MCP 会话接口是 `/api/mcp/status`、`/api/mcp/token`、`/api/mcp/token/enc`�
 
 1.1.9 把验证器的横向分组标签缩小约一半。标签本身大约 24dp 高，字号 12sp，左右内边距 8dp，标签间距 6dp。点按区域仍至少 40dp。选中仍是赤陶填充，空分组仍更淡。版本号是 1.1.9（versionCode 22）。签名仍是 1.0.1 起的那把发布密钥。
 
+1.1.9：
+
+| APK | 大小 | SHA-256 |
+| --- | --- | --- |
+| `com.minxiangnan.bitwarden.zh-arm64-v8a.apk` | 46,448,977 | `5ea896baebaec67cd58bd727a4fa6e194b90fb90ff836855591dce8024a51472` |
+| `com.minxiangnan.bitwarden.zh-armeabi-v7a.apk` | 43,327,915 | `c474cdb476db3f5c1d83a73825d7511a875f632c3f85e0cd5b3384263eaf1762` |
+| `com.minxiangnan.bitwarden.zh-x86_64.apk` | 45,850,132 | `c400bd27df732da21e4960e7e9a16e31e4707b722b28fc4a4160b0250e10af13` |
+| `com.minxiangnan.bitwarden.zh-x86.apk` | 46,249,895 | `8a3c9d06ceff72db9ec7a825c9279dbd3804871414e0a9e5ff6212011ed024b1` |
+| `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,151,767 | `f056e0c89d357dc4964b44b26933ae1a95bc45be0797d46d2094873e83487659` |
+
 1.1.8 把应用内更新做成一张卡片。顶部是「发现新版本」和「当前版本 → 新版本」。说明默认四行，可以展开，展开后在卡片里滚动。底部固定一枚圆角赤陶「立即更新」和一枚描边「稍后」，下载时同一位置显示进度和百分比，失败后主按钮变成「重试」。小屏、横屏和大字体时按钮也留在卡片里。说明里的换行会保留，`#` 标题和 `**粗体**` 会加粗。确认对话框改成同样的实心主按钮和描边次按钮。描边按钮用暖色边，提示条用深棕底配奶油字，底部弹窗用卡片色。以后写发布说明保持几行。版本号是 1.1.8（versionCode 21）。签名仍是 1.0.1 起的那把发布密钥。
 
 1.1.8：
