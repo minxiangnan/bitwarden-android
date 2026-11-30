@@ -304,6 +304,18 @@ MCP 会话接口是 `/api/mcp/status`、`/api/mcp/token`、`/api/mcp/token/enc`�
 | `com.minxiangnan.bitwarden.zh-x86.apk` | 46,216,671 | `268ed21a79597977676e96554b298380a21d824480b2bf2679a8a55a161dc672` |
 | `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,118,543 | `bcc9301c84cb3ad2bc84b4756953d06c0ebc0297d860fb6a2fdfce3d2a5821a9` |
 
+1.1.15 让保存失败时弹出服务器原话。以前密码库和文件夹保存如果返回的不是客户端认识的 `message` 字段，对话框只写「发生错误」。现在会读出 `Message`、`ValidationErrors`、`error_description` 和 `ErrorModel` 里的第一句。登录写回验证码、验证器保存也把这句带出来，不再只说「没有写回登录」。不会自动锁定，同步仍是实时的。版本号是 1.1.15（versionCode 28）。签名仍是 1.0.1 起的那把发布密钥。
+
+1.1.15：
+
+| APK | 大小 | SHA-256 |
+| --- | --- | --- |
+| `com.minxiangnan.bitwarden.zh-arm64-v8a.apk` | 46,516,429 | `7ad9bba1bc08609225d1a272f4f676cd87e3a4f35d5ca75f53a43551d37421e9` |
+| `com.minxiangnan.bitwarden.zh-armeabi-v7a.apk` | 43,395,367 | `1cd68c3b276d7578b4c169d0d3c0da057e9572ae811ab8893604074d291a2188` |
+| `com.minxiangnan.bitwarden.zh-x86_64.apk` | 45,917,584 | `01af2a0de0231e3b54034f745cf126fcfb48c709889772fb1dc16fc09593c76e` |
+| `com.minxiangnan.bitwarden.zh-x86.apk` | 46,317,347 | `9c6409388c26e4fd3bf80a376c3f6cc4bee234617cffbbf58fde7350ccd059b1` |
+| `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,219,219 | `f58b3b294ab93ffaf73be4a9a6248db7b07079a98f52aa4ead24cd198a6127c7` |
+
 1.1.14 收掉了密码库列表卡片外面漂着的橙色「复制全文」。收藏夹、未归类、类型筛选、条目列表和搜索里，复制都改到卡片里面：主密文（通用密码是全文，登录是密码）在条目右侧的复制按钮，用户名、验证码和备注仍在溢出菜单。通用密码的复制仍走原来的备注复制，开了主密码二次验证时会先弹出确认。条目详情页里的复制按钮没动。不会自动锁定，同步仍是实时的。版本号是 1.1.14（versionCode 27）。签名仍是 1.0.1 起的那把发布密钥。
 
 1.1.14：
