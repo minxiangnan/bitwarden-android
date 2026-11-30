@@ -1,12 +1,8 @@
 package com.x8bit.bitwarden.ui.vault.feature.itemlisting
 
-import android.view.HapticFeedbackConstants
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,13 +14,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bitwarden.ui.platform.base.util.standardHorizontalMargin
 import com.bitwarden.ui.platform.base.util.toListItemCardStyle
-import com.bitwarden.ui.platform.components.button.BitwardenTextButton
 import com.bitwarden.ui.platform.components.button.model.BitwardenButtonData
 import com.bitwarden.ui.platform.components.card.BitwardenActionCard
 import com.bitwarden.ui.platform.components.card.BitwardenInfoCalloutCard
@@ -38,8 +32,11 @@ import com.x8bit.bitwarden.ui.platform.components.dialog.BitwardenMasterPassword
 import com.x8bit.bitwarden.ui.platform.components.listitem.BitwardenGroupItem
 import com.x8bit.bitwarden.ui.platform.components.listitem.BitwardenListItem
 import com.x8bit.bitwarden.ui.platform.components.listitem.SelectionItemData
+import com.x8bit.bitwarden.ui.platform.components.listitem.TrailingIconAction
 import com.x8bit.bitwarden.ui.vault.feature.itemlisting.handlers.VaultItemListingHandlers
 import com.x8bit.bitwarden.ui.vault.feature.itemlisting.model.ListingItemOverflowAction
+import com.x8bit.bitwarden.ui.vault.generic.genericPasswordSummary
+import com.x8bit.bitwarden.ui.vault.generic.genericPasswordText
 import kotlinx.collections.immutable.toImmutableList
 
 /**
@@ -226,13 +223,44 @@ fun VaultItemListingContent(
                 items = state.displayItemList,
                 key = { _, item -> "item_${item.id}" },
             ) { index, it ->
-                val secret = com.x8bit.bitwarden.ui.vault.generic.genericPasswordText(it.id)
-                val copySecret = com.x8bit.bitwarden.ui.vault.generic.rememberCopyGenericPassword()
+                val secret = genericPasswordText(it.id)
+                val noteCopyLabel = if (secret != null) {
+                    stringResource(id = BitwardenString.zh_generic_password_copy)
+                } else {
+                    null
+                }
+                val onOption: (ListingItemOverflowAction) -> Unit = { option ->
+                    when (option) {
+                        is ListingItemOverflowAction.SendAction -> {
+                            if (option.speedBump != null) {
+                                overflowSpeedBumpAction = option
+                            } else {
+                                vaultItemListingHandlers.overflowItemClick(option)
+                            }
+                        }
+
+                        is ListingItemOverflowAction.VaultAction -> {
+                            if (option.requiresPasswordReprompt &&
+                                it.shouldShowMasterPasswordReprompt
+                            ) {
+                                masterPasswordRepromptData =
+                                    MasterPasswordRepromptData.OverflowItem(action = option)
+                            } else if (option.speedBump != null) {
+                                overflowSpeedBumpAction = option
+                            } else {
+                                vaultItemListingHandlers.overflowItemClick(option)
+                            }
+                        }
+                    }
+                }
+                val primaryCopy = primaryListCopyAction(
+                    options = it.overflowOptions
+                        .filterIsInstance<ListingItemOverflowAction.VaultAction>(),
+                    preferNote = noteCopyLabel != null,
+                )
                 BitwardenListItem(
                     startIcon = if (secret != null) {
-                        com.bitwarden.ui.platform.components.icon.model.IconData.Local(
-                            iconRes = com.bitwarden.ui.platform.resource.BitwardenDrawable.ic_key,
-                        )
+                        IconData.Local(iconRes = BitwardenDrawable.ic_key)
                     } else {
                         it.iconData
                     },
@@ -250,9 +278,7 @@ fun VaultItemListingContent(
                     ) {
                         null
                     } else {
-                        secret?.let { text ->
-                            com.x8bit.bitwarden.ui.vault.generic.genericPasswordSummary(text)
-                        } ?: it.subtitle
+                        secret?.let(::genericPasswordSummary) ?: it.subtitle
                     },
                     supportingLabelTestTag = it.subtitleTestTag,
                     optionsTestTag = it.optionsTestTag,
@@ -275,39 +301,31 @@ fun VaultItemListingContent(
                         .overflowOptions
                         .map { option ->
                             SelectionItemData(
-                                text = option.title(),
-                                contentDescription = option.contentDescription(),
-                                onClick = {
-                                    when (option) {
-                                        is ListingItemOverflowAction.SendAction -> {
-                                            if (option.speedBump != null) {
-                                                overflowSpeedBumpAction = option
-                                            } else {
-                                                vaultItemListingHandlers.overflowItemClick(option)
-                                            }
-                                        }
-
-                                        is ListingItemOverflowAction.VaultAction -> {
-                                            if (option.requiresPasswordReprompt &&
-                                                it.shouldShowMasterPasswordReprompt
-                                            ) {
-                                                masterPasswordRepromptData =
-                                                    MasterPasswordRepromptData.OverflowItem(
-                                                        action = option,
-                                                    )
-                                            } else if (option.speedBump != null) {
-                                                overflowSpeedBumpAction = option
-                                            } else {
-                                                vaultItemListingHandlers.overflowItemClick(option)
-                                            }
-                                        }
-                                    }
-                                },
+                                text = vaultListOptionText(
+                                    option = option,
+                                    noteCopyLabel = noteCopyLabel,
+                                ),
+                                contentDescription = vaultListOptionDescription(
+                                    option = option,
+                                    noteCopyLabel = noteCopyLabel,
+                                ),
+                                onClick = { onOption(option) },
                             )
                         }
                         // Only show options if allowed
                         .filter { !policyDisablesSend }
                         .toImmutableList(),
+                    trailingAction = primaryCopy?.let { action ->
+                        TrailingIconAction(
+                            iconRes = BitwardenDrawable.ic_copy,
+                            contentDescription = vaultListOptionDescription(
+                                option = action,
+                                noteCopyLabel = noteCopyLabel,
+                            ),
+                            testTag = "VaultItemCopy",
+                            onClick = { onOption(action) },
+                        )
+                    },
                     cardStyle = state
                         .displayItemList
                         .toListItemCardStyle(index = index, dividerPadding = 56.dp),
@@ -317,64 +335,6 @@ fun VaultItemListingContent(
                         .standardHorizontalMargin()
                         .testTag("VaultItemCell"),
                 )
-                if (secret != null) {
-                    BitwardenTextButton(
-                        label = stringResource(
-                            id = com.bitwarden.ui.platform.resource.BitwardenString
-                                .zh_generic_password_copy,
-                        ),
-                        onClick = {
-                            val copyAction = it.overflowOptions
-                                .filterIsInstance<
-                                    ListingItemOverflowAction.VaultAction.CopyNoteClick,
-                                    >()
-                                .firstOrNull()
-                            if (it.shouldShowMasterPasswordReprompt && copyAction != null) {
-                                masterPasswordRepromptData =
-                                    MasterPasswordRepromptData.OverflowItem(action = copyAction)
-                            } else if (!it.shouldShowMasterPasswordReprompt) {
-                                copySecret(secret)
-                            }
-                        },
-                        modifier = Modifier
-                            .standardHorizontalMargin()
-                            .testTag(tag = "GenericPasswordCopyRow"),
-                    )
-                }
-                val copyActions = it.overflowOptions.filter { option ->
-                    option is ListingItemOverflowAction.VaultAction.CopyUsernameClick ||
-                        option is ListingItemOverflowAction.VaultAction.CopyPasswordClick ||
-                        option is ListingItemOverflowAction.VaultAction.CopyTotpClick
-                }
-                if (copyActions.isNotEmpty()) {
-                    val view = LocalView.current
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .standardHorizontalMargin(),
-                    ) {
-                        copyActions.forEach { option ->
-                            val action = option as ListingItemOverflowAction.VaultAction
-                            BitwardenTextButton(
-                                label = action.title(),
-                                onClick = {
-                                    view.performHapticFeedback(
-                                        HapticFeedbackConstants.CONTEXT_CLICK,
-                                    )
-                                    if (action.requiresPasswordReprompt &&
-                                        it.shouldShowMasterPasswordReprompt
-                                    ) {
-                                        masterPasswordRepromptData =
-                                            MasterPasswordRepromptData.OverflowItem(action = action)
-                                    } else {
-                                        vaultItemListingHandlers.overflowItemClick(action)
-                                    }
-                                },
-                            )
-                        }
-                    }
-                }
             }
         }
 

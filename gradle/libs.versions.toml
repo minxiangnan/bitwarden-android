@@ -2,8 +2,8 @@
 [versions]
 
 # App version
-appVersionCode = "26"
-appVersionName = "1.1.13"
+appVersionCode = "27"
+appVersionName = "1.1.14"
 
 # SDK Versions
 compileSdk = "37"

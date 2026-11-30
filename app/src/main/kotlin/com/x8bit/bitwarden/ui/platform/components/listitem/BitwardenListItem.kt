@@ -1,5 +1,7 @@
 package com.x8bit.bitwarden.ui.platform.components.listitem
 
+import android.view.HapticFeedbackConstants
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -59,6 +62,7 @@ import kotlinx.collections.immutable.persistentListOf
  * @param supportingLabelTestTag The optional test tag for the [supportingLabel].
  * @param startIconTestTag The optional test tag for the [startIcon].
  * @param trailingLabelIcons An optional list of small icons to be displayed after the [label].
+ * @param trailingAction An optional icon button drawn inside the card, before the overflow menu.
  */
 @Suppress("LongMethod")
 @Composable
@@ -77,6 +81,7 @@ fun BitwardenListItem(
     supportingLabelTestTag: String? = null,
     startIconTestTag: String? = null,
     trailingLabelIcons: ImmutableList<IconData> = persistentListOf(),
+    trailingAction: TrailingIconAction? = null,
 ) {
     var shouldShowDialog by rememberSaveable { mutableStateOf(false) }
     Row(
@@ -144,6 +149,19 @@ fun BitwardenListItem(
             }
         }
 
+        trailingAction?.let { action ->
+            val view = LocalView.current
+            BitwardenStandardIconButton(
+                vectorIconRes = action.iconRes,
+                contentDescription = action.contentDescription,
+                onClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                    action.onClick()
+                },
+                modifier = Modifier.nullableTestTag(tag = action.testTag),
+            )
+        }
+
         if (selectionDataList.isNotEmpty()) {
             BitwardenStandardIconButton(
                 vectorIconRes = BitwardenDrawable.ic_ellipsis_horizontal,
@@ -183,6 +201,16 @@ data class SelectionItemData(
     val text: String,
     val onClick: () -> Unit,
     val contentDescription: String = text,
+    val testTag: String? = null,
+)
+
+/**
+ * Icon button drawn inside a list card, ahead of the overflow menu.
+ */
+data class TrailingIconAction(
+    @DrawableRes val iconRes: Int,
+    val contentDescription: String,
+    val onClick: () -> Unit,
     val testTag: String? = null,
 )
 
