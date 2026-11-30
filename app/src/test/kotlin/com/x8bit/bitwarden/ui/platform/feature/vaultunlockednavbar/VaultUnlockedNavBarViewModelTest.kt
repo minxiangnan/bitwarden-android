@@ -75,7 +75,7 @@ class VaultUnlockedNavBarViewModelTest : BaseViewModelTest() {
             viewModel.eventFlow.test {
                 assertEquals(
                     VaultUnlockedNavBarEvent.Shortcut.NavigateToVaultScreen(
-                        labelRes = BitwardenString.my_vault,
+                        labelRes = BitwardenString.vault,
                     ),
                     awaitItem(),
                 )
@@ -141,7 +141,7 @@ class VaultUnlockedNavBarViewModelTest : BaseViewModelTest() {
             every { organizations } returns emptyList()
         }
         val expectedWithoutOrganizations = VaultUnlockedNavBarState(
-            vaultNavBarLabelRes = BitwardenString.my_vault,
+            vaultNavBarLabelRes = BitwardenString.vault,
             notificationState = DEFAULT_NOTIFICATION_STATE,
             areSendsDisabled = true,
         )
@@ -184,7 +184,7 @@ class VaultUnlockedNavBarViewModelTest : BaseViewModelTest() {
         viewModel.eventFlow.test {
             viewModel.trySendAction(VaultUnlockedNavBarAction.VaultTabClick)
             assertEquals(
-                VaultUnlockedNavBarEvent.NavigateToVaultScreen(labelRes = BitwardenString.my_vault),
+                VaultUnlockedNavBarEvent.NavigateToVaultScreen(labelRes = BitwardenString.vault),
                 awaitItem(),
             )
         }
@@ -275,7 +275,7 @@ class VaultUnlockedNavBarViewModelTest : BaseViewModelTest() {
             viewModel.eventFlow.test {
                 assertEquals(
                     VaultUnlockedNavBarEvent.Shortcut.NavigateToVaultScreen(
-                        labelRes = BitwardenString.my_vault,
+                        labelRes = BitwardenString.vault,
                     ),
                     awaitItem(),
                 )
@@ -298,7 +298,7 @@ class VaultUnlockedNavBarViewModelTest : BaseViewModelTest() {
             viewModel.eventFlow.test {
                 assertEquals(
                     VaultUnlockedNavBarEvent.Shortcut.NavigateToVaultScreen(
-                        labelRes = BitwardenString.my_vault,
+                        labelRes = BitwardenString.vault,
                     ),
                     awaitItem(),
                 )
@@ -337,7 +337,7 @@ private val DEFAULT_NOTIFICATION_STATE = VaultUnlockedNavBarNotificationState(
 )
 
 private val DEFAULT_STATE = VaultUnlockedNavBarState(
-    vaultNavBarLabelRes = BitwardenString.my_vault,
+    vaultNavBarLabelRes = BitwardenString.vault,
     notificationState = DEFAULT_NOTIFICATION_STATE,
     areSendsDisabled = true,
 )

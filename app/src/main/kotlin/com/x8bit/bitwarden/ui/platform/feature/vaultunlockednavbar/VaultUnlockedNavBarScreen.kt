@@ -73,9 +73,9 @@ private fun VaultUnlockedNavBarScaffold(
     val navigationItems = persistentListOfNotNull<NavigationItem>(
         VaultUnlockedNavBarTab.Vault(labelRes = state.vaultNavBarLabelRes),
         VaultUnlockedNavBarTab.Authenticator,
-        VaultUnlockedNavBarTab.Send.takeUnless { state.areSendsDisabled },
         VaultUnlockedNavBarTab.Generator,
         VaultUnlockedNavBarTab.Settings(state.notificationState.settingsTabNotificationCount),
+        VaultUnlockedNavBarTab.Send.takeUnless { state.areSendsDisabled },
     )
     BitwardenScaffold(
         contentWindowInsets = WindowInsets(0.dp),

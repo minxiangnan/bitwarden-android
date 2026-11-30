@@ -231,10 +231,9 @@ private fun Gallery(screen: String) {
             AuthenticatorGroup()
             BitwardenBottomAppBar(
                 navigationItems = persistentListOf(
-                    VaultUnlockedNavBarTab.Vault(labelRes = BitwardenString.my_vault),
+                    VaultUnlockedNavBarTab.Vault(labelRes = BitwardenString.vault),
                     VaultUnlockedNavBarTab.Authenticator,
                     VaultUnlockedNavBarTab.Generator,
-                    VaultUnlockedNavBarTab.Send,
                     VaultUnlockedNavBarTab.Settings(),
                 ),
                 selectedItem = VaultUnlockedNavBarTab.Authenticator,
