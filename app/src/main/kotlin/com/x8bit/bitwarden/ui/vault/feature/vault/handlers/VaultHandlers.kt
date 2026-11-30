@@ -31,6 +31,7 @@ data class VaultHandlers(
     val cardGroupClick: () -> Unit,
     val identityGroupClick: () -> Unit,
     val secureNoteGroupClick: () -> Unit,
+    val genericPasswordGroupClick: () -> Unit,
     val sshKeyGroupClick: () -> Unit,
     val bankAccountGroupClick: () -> Unit,
     val licenseGroupClick: () -> Unit,
@@ -98,6 +99,9 @@ data class VaultHandlers(
                 identityGroupClick = { viewModel.trySendAction(VaultAction.IdentityGroupClick) },
                 secureNoteGroupClick = {
                     viewModel.trySendAction(VaultAction.SecureNoteGroupClick)
+                },
+                genericPasswordGroupClick = {
+                    viewModel.trySendAction(VaultAction.GenericPasswordGroupClick)
                 },
                 sshKeyGroupClick = { viewModel.trySendAction(VaultAction.SshKeyGroupClick) },
                 bankAccountGroupClick = {

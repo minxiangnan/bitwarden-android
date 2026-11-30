@@ -245,9 +245,15 @@ fun VaultItemListingContent(
                     labelTestTag = it.titleTestTag,
                     secondSupportingLabel = it.secondSubtitle,
                     secondSupportingLabelTestTag = it.secondSubtitleTestTag,
-                    supportingLabel = secret?.let {
-                        com.x8bit.bitwarden.ui.vault.generic.genericPasswordSummary(it)
-                    } ?: it.subtitle,
+                    supportingLabel = if (
+                        secret != null && it.shouldShowMasterPasswordReprompt
+                    ) {
+                        null
+                    } else {
+                        secret?.let { text ->
+                            com.x8bit.bitwarden.ui.vault.generic.genericPasswordSummary(text)
+                        } ?: it.subtitle
+                    },
                     supportingLabelTestTag = it.subtitleTestTag,
                     optionsTestTag = it.optionsTestTag,
                     onClick = {
@@ -317,7 +323,19 @@ fun VaultItemListingContent(
                             id = com.bitwarden.ui.platform.resource.BitwardenString
                                 .zh_generic_password_copy,
                         ),
-                        onClick = { copySecret(secret) },
+                        onClick = {
+                            val copyAction = it.overflowOptions
+                                .filterIsInstance<
+                                    ListingItemOverflowAction.VaultAction.CopyNoteClick,
+                                    >()
+                                .firstOrNull()
+                            if (it.shouldShowMasterPasswordReprompt && copyAction != null) {
+                                masterPasswordRepromptData =
+                                    MasterPasswordRepromptData.OverflowItem(action = copyAction)
+                            } else if (!it.shouldShowMasterPasswordReprompt) {
+                                copySecret(secret)
+                            }
+                        },
                         modifier = Modifier
                             .standardHorizontalMargin()
                             .testTag(tag = "GenericPasswordCopyRow"),

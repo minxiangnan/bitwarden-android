@@ -46,6 +46,31 @@ class GenericPasswordNotesTest {
     }
 
     @Test
+    fun `catalog trailer is hidden and is not a generic password`() {
+        val notes = "[[bwmeta:1]]{\"zh.totp.catalog\":\"groups\"}"
+        assertTrue(isVaultHiddenRecord(notes))
+        assertFalse(splitGenericPassword(notes).isGeneric)
+        assertFalse(isVaultHiddenRecord("plain note"))
+    }
+
+    @Test
+    fun `memory keeps generic passwords and hidden records apart`() {
+        GenericPasswordMemory.forget("hidden-id")
+        GenericPasswordMemory.forget("generic-id")
+        GenericPasswordMemory.hide("hidden-id")
+        GenericPasswordMemory.remember("generic-id", text = "secret")
+        assertTrue(GenericPasswordMemory.isHidden("hidden-id"))
+        assertFalse(GenericPasswordMemory.isGeneric("hidden-id"))
+        assertTrue(GenericPasswordMemory.isGeneric("generic-id"))
+        assertFalse(GenericPasswordMemory.isHidden("generic-id"))
+        GenericPasswordMemory.remember("hidden-id", text = "now generic")
+        assertFalse(GenericPasswordMemory.isHidden("hidden-id"))
+        assertTrue(GenericPasswordMemory.isGeneric("hidden-id"))
+        GenericPasswordMemory.forget("hidden-id")
+        GenericPasswordMemory.forget("generic-id")
+    }
+
+    @Test
     fun `empty generic password still writes the marker`() {
         val joined = joinGenericPassword(text = "  ")
         val split = splitGenericPassword(joined)

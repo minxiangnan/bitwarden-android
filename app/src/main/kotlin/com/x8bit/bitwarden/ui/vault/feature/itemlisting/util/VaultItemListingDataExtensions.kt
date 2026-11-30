@@ -38,6 +38,7 @@ import com.x8bit.bitwarden.ui.vault.feature.vault.model.VaultFilterType
 import com.x8bit.bitwarden.ui.vault.feature.vault.util.applyRestrictItemTypesPolicy
 import com.x8bit.bitwarden.ui.vault.feature.vault.util.toFilteredList
 import com.x8bit.bitwarden.ui.vault.feature.vault.util.toLoginIconData
+import com.x8bit.bitwarden.ui.vault.generic.GenericPasswordMemory
 import com.x8bit.bitwarden.ui.vault.util.toSdkCipherType
 import java.time.Clock
 import java.time.format.FormatStyle
@@ -46,10 +47,13 @@ import java.time.format.FormatStyle
  * Determines a predicate to filter a list of [CipherView] based on the
  * [VaultItemListingState.ItemListingType].
  */
+@Suppress("CyclomaticComplexMethod")
 fun CipherListView.determineListingPredicate(
     itemListingType: VaultItemListingState.ItemListingType.Vault,
-): Boolean =
-    when (itemListingType) {
+): Boolean {
+    if (id?.let { GenericPasswordMemory.isHidden(it) } == true) return false
+    val generic = id?.let { GenericPasswordMemory.isGeneric(it) } == true
+    return when (itemListingType) {
         is VaultItemListingState.ItemListingType.Vault.Card -> {
             type is CipherListViewType.Card && isActive
         }
@@ -71,7 +75,11 @@ fun CipherListView.determineListingPredicate(
         }
 
         is VaultItemListingState.ItemListingType.Vault.SecureNote -> {
-            type is CipherListViewType.SecureNote && isActive
+            type is CipherListViewType.SecureNote && isActive && !generic
+        }
+
+        is VaultItemListingState.ItemListingType.Vault.GenericPassword -> {
+            type is CipherListViewType.SecureNote && isActive && generic
         }
 
         is VaultItemListingState.ItemListingType.Vault.SshKey -> {
@@ -98,9 +106,10 @@ fun CipherListView.determineListingPredicate(
             archivedDate != null && deletedDate == null
         }
     }
+}
 
 /**
- * Determines a predicate to filter a list of [CipherView] based on the
+ * Determines a predicate to filter a list of [SendView] based on the
  * [VaultItemListingState.ItemListingType].
  */
 fun SendView.determineListingPredicate(
@@ -255,7 +264,9 @@ fun VaultData.toViewState(
                         BitwardenString.no_logins
                     }
 
-                    VaultItemListingState.ItemListingType.Vault.SecureNote -> {
+                    VaultItemListingState.ItemListingType.Vault.SecureNote,
+                    VaultItemListingState.ItemListingType.Vault.GenericPassword,
+                        -> {
                         BitwardenString.no_notes
                     }
 
@@ -302,6 +313,7 @@ fun VaultData.toViewState(
                         VaultItemListingState.ItemListingType.Vault.Identity,
                         VaultItemListingState.ItemListingType.Vault.Login,
                         VaultItemListingState.ItemListingType.Vault.SecureNote,
+                        VaultItemListingState.ItemListingType.Vault.GenericPassword,
                         VaultItemListingState.ItemListingType.Vault.SshKey,
                         VaultItemListingState.ItemListingType.Vault.BankAccount,
                         VaultItemListingState.ItemListingType.Vault.License,
@@ -335,6 +347,10 @@ fun VaultData.toViewState(
                             BitwardenString.add_note
                         }
 
+                        VaultItemListingState.ItemListingType.Vault.GenericPassword -> {
+                            BitwardenString.zh_generic_password
+                        }
+
                         VaultItemListingState.ItemListingType.Vault.SshKey -> {
                             BitwardenString.add_ssh_key
                         }
@@ -366,6 +382,7 @@ fun VaultData.toViewState(
                         VaultItemListingState.ItemListingType.Vault.Identity,
                         VaultItemListingState.ItemListingType.Vault.Login,
                         VaultItemListingState.ItemListingType.Vault.SecureNote,
+                        VaultItemListingState.ItemListingType.Vault.GenericPassword,
                         VaultItemListingState.ItemListingType.Vault.SshKey,
                         VaultItemListingState.ItemListingType.Vault.BankAccount,
                         VaultItemListingState.ItemListingType.Vault.License,
@@ -446,6 +463,7 @@ fun VaultItemListingState.ItemListingType.updateWithAdditionalDataIfNecessary(
         is VaultItemListingState.ItemListingType.Vault.Identity -> this
         is VaultItemListingState.ItemListingType.Vault.Login -> this
         is VaultItemListingState.ItemListingType.Vault.SecureNote -> this
+        is VaultItemListingState.ItemListingType.Vault.GenericPassword -> this
         is VaultItemListingState.ItemListingType.Vault.Trash -> this
         is VaultItemListingState.ItemListingType.Send.SendFile -> this
         is VaultItemListingState.ItemListingType.Send.SendText -> this

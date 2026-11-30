@@ -1279,7 +1279,11 @@ class VaultScreenTest : BitwardenComposeTest() {
 
     @Test
     fun `clicking a section header should send SectionHeaderClick with the correct section`() {
-        mutableStateFlow.update { it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE) }
+        mutableStateFlow.update {
+            it.copy(
+                viewState = DEFAULT_CONTENT_VIEW_STATE.copy(loginItemsCount = 1),
+            )
+        }
 
         composeTestRule
             .onNodeWithText("TYPES")
@@ -1303,6 +1307,7 @@ class VaultScreenTest : BitwardenComposeTest() {
             it.copy(
                 viewState = DEFAULT_CONTENT_VIEW_STATE.copy(
                     totpItemsCount = 1,
+                    loginItemsCount = 1,
                     favoriteItems = listOf(vaultItem),
                     folderItems = listOf(
                         VaultState.ViewState.FolderItem(
@@ -1544,8 +1549,8 @@ class VaultScreenTest : BitwardenComposeTest() {
             .performClick()
 
         composeTestRule
-            .onNodeWithText(text = "Archive")
-            .assert(hasAnyAncestor(isDialog()))
+            .onAllNodesWithText(text = "Archive")
+            .filterToOne(hasAnyAncestor(isDialog()))
             .performClick()
 
         composeTestRule
@@ -2300,8 +2305,7 @@ class VaultScreenTest : BitwardenComposeTest() {
         mutableStateFlow.update {
             it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE)
         }
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
-        composeTestRule.onNodeWithText(rowText).assertTextEquals(rowText, 0.toString())
+        composeTestRule.onNodeWithText(rowText).assertDoesNotExist()
 
         val count = 45
         mutableStateFlow.update {
@@ -2320,7 +2324,7 @@ class VaultScreenTest : BitwardenComposeTest() {
     fun `clicking a login item should send LoginGroupClick action`() {
         val rowText = "Login"
         mutableStateFlow.update {
-            it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE)
+            it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE.copy(loginItemsCount = 1))
         }
 
         composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
@@ -2372,8 +2376,7 @@ class VaultScreenTest : BitwardenComposeTest() {
         mutableStateFlow.update {
             it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE)
         }
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
-        composeTestRule.onNodeWithText(rowText).assertTextEquals(rowText, 0.toString())
+        composeTestRule.onNodeWithText(rowText).assertDoesNotExist()
 
         val count = 3
         mutableStateFlow.update {
@@ -2392,7 +2395,7 @@ class VaultScreenTest : BitwardenComposeTest() {
     fun `clicking a card item should send CardGroupClick action`() {
         val rowText = "Card"
         mutableStateFlow.update {
-            it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE)
+            it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE.copy(cardItemsCount = 1))
         }
 
         composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
@@ -2408,8 +2411,7 @@ class VaultScreenTest : BitwardenComposeTest() {
         mutableStateFlow.update {
             it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE)
         }
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
-        composeTestRule.onNodeWithText(rowText).assertTextEquals(rowText, 0.toString())
+        composeTestRule.onNodeWithText(rowText).assertDoesNotExist()
 
         val count = 14
         mutableStateFlow.update {
@@ -2428,7 +2430,7 @@ class VaultScreenTest : BitwardenComposeTest() {
     fun `clicking an identity item should send IdentityGroupClick action`() {
         val rowText = "Identity"
         mutableStateFlow.update {
-            it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE)
+            it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE.copy(identityItemsCount = 1))
         }
 
         composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
@@ -2444,8 +2446,7 @@ class VaultScreenTest : BitwardenComposeTest() {
         mutableStateFlow.update {
             it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE)
         }
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))
-        composeTestRule.onNodeWithText(rowText).assertTextEquals(rowText, 0.toString())
+        composeTestRule.onNodeWithText(rowText).assertDoesNotExist()
 
         val count = 7
         mutableStateFlow.update {
@@ -2464,7 +2465,7 @@ class VaultScreenTest : BitwardenComposeTest() {
     fun `clicking a secure note item should send SecureNoteGroupClick action`() {
         val rowText = "Secure note"
         mutableStateFlow.update {
-            it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE)
+            it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE.copy(secureNoteItemsCount = 1))
         }
 
         composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(rowText))

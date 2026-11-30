@@ -370,6 +370,7 @@ class VaultViewModel @Inject constructor(
             is VaultAction.LockClick -> handleLockClick()
             is VaultAction.VaultFilterTypeSelect -> handleVaultFilterTypeSelect(action)
             is VaultAction.SecureNoteGroupClick -> handleSecureNoteClick()
+            is VaultAction.GenericPasswordGroupClick -> handleGenericPasswordClick()
             is VaultAction.SshKeyGroupClick -> handleSshKeyClick()
             is VaultAction.BankAccountGroupClick -> handleBankAccountClick()
             is VaultAction.LicenseGroupClick -> handleLicenseClick()
@@ -765,6 +766,10 @@ class VaultViewModel @Inject constructor(
 
     private fun handleSecureNoteClick() {
         sendEvent(VaultEvent.NavigateToItemListing(VaultItemListingType.SecureNote))
+    }
+
+    private fun handleGenericPasswordClick() {
+        sendEvent(VaultEvent.NavigateToItemListing(VaultItemListingType.GenericPassword))
     }
 
     private fun handleSshKeyClick() {
@@ -2220,6 +2225,7 @@ data class VaultState(
             val showBankAccountGroup: Boolean,
             val showLicenseGroup: Boolean,
             val showPassportGroup: Boolean,
+            val genericPasswordItemsCount: Int = 0,
         ) : ViewState() {
             override val hasFab: Boolean get() = true
             override val isPullToRefreshEnabled: Boolean get() = true
@@ -2870,6 +2876,11 @@ sealed class VaultAction {
      * User clicked the secure notes types button.
      */
     data object SecureNoteGroupClick : VaultAction()
+
+    /**
+     * User clicked the generic password types button.
+     */
+    data object GenericPasswordGroupClick : VaultAction()
 
     /**
      * Click to enabled 3rd party autofill for a browser.

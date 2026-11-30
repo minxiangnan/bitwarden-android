@@ -28,6 +28,7 @@ import com.bitwarden.ui.platform.components.button.model.BitwardenButtonData
 import com.bitwarden.ui.platform.components.content.BitwardenErrorContent
 import com.bitwarden.ui.platform.components.content.BitwardenLoadingContent
 import com.bitwarden.ui.platform.components.dialog.BitwardenBasicDialog
+import com.x8bit.bitwarden.ui.platform.components.dialog.BitwardenMasterPasswordDialog
 import com.bitwarden.ui.platform.components.dialog.BitwardenLoadingDialog
 import com.bitwarden.ui.platform.components.dialog.BitwardenTwoButtonDialog
 import com.bitwarden.ui.platform.components.dialog.PremiumRequiredDialog
@@ -156,6 +157,14 @@ fun VaultItemScreen(
         onUpgradeToPremiumClick = {
             viewModel.trySendAction(VaultItemAction.Common.UpgradeToPremiumClick)
         },
+        onGenericRepromptConfirm = { purpose, password ->
+            viewModel.trySendAction(
+                VaultItemAction.Common.SubmitGenericReprompt(
+                    password = password,
+                    purpose = purpose,
+                ),
+            )
+        },
     )
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
@@ -271,6 +280,7 @@ fun VaultItemScreen(
     ) {
         VaultItemContent(
             viewState = state.viewState,
+            genericSecretUnlocked = state.genericSecretUnlocked,
             modifier = Modifier
                 .fillMaxSize(),
             vaultCommonItemTypeHandlers = remember(viewModel) {
@@ -305,6 +315,7 @@ fun VaultItemScreen(
 }
 
 @Composable
+@Suppress("LongMethod")
 private fun VaultItemDialogs(
     dialog: VaultItemState.DialogState?,
     onDismissRequest: () -> Unit,
@@ -312,6 +323,7 @@ private fun VaultItemDialogs(
     onConfirmCloneWithoutFido2Credential: () -> Unit,
     onConfirmRestoreAction: () -> Unit,
     onUpgradeToPremiumClick: () -> Unit,
+    onGenericRepromptConfirm: (String, String) -> Unit,
 ) {
     when (dialog) {
         is VaultItemState.DialogState.RequiresPremium -> {
@@ -369,6 +381,15 @@ private fun VaultItemDialogs(
             onDismissRequest = onDismissRequest,
         )
 
+        is VaultItemState.DialogState.GenericReprompt -> {
+            BitwardenMasterPasswordDialog(
+                onConfirmClick = { password ->
+                    onGenericRepromptConfirm(dialog.purpose, password)
+                },
+                onDismissRequest = onDismissRequest,
+            )
+        }
+
         null -> Unit
     }
 }
@@ -386,6 +407,7 @@ private fun VaultItemContent(
     vaultDriversLicenseItemTypeHandlers: VaultDriversLicenseItemTypeHandlers,
     vaultPassportItemTypeHandlers: VaultPassportItemTypeHandlers,
     onChangePasswordClick: () -> Unit,
+    genericSecretUnlocked: Boolean,
     modifier: Modifier = Modifier,
 ) {
     when (viewState) {
@@ -435,6 +457,10 @@ private fun VaultItemContent(
                     VaultItemSecureNoteContent(
                         commonState = viewState.common,
                         vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
+                        secretUnlocked = genericSecretUnlocked,
+                        onRequestReprompt = { purpose ->
+                            vaultCommonItemTypeHandlers.onGenericReprompt(purpose)
+                        },
                         modifier = modifier,
                     )
                 }

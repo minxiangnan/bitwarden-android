@@ -22,6 +22,7 @@ data class VaultCommonItemTypeHandlers(
     val onPasswordHistoryClick: () -> Unit,
     val onPremiumRequiredClick: () -> Unit,
     val onUpgradeToPremiumClick: () -> Unit,
+    val onGenericReprompt: (String) -> Unit,
 ) {
     @Suppress("UndocumentedPublicClass")
     companion object {
@@ -67,6 +68,11 @@ data class VaultCommonItemTypeHandlers(
                 },
                 onUpgradeToPremiumClick = {
                     viewModel.trySendAction(VaultItemAction.Common.UpgradeToPremiumClick)
+                },
+                onGenericReprompt = { purpose ->
+                    viewModel.trySendAction(
+                        VaultItemAction.Common.RequestGenericReprompt(purpose = purpose),
+                    )
                 },
             )
     }
