@@ -3,7 +3,9 @@ package com.x8bit.bitwarden.data.auth.repository.util
 import com.bitwarden.data.datasource.disk.model.EnvironmentUrlDataJson
 import com.bitwarden.network.model.GetTokenResponseJson
 import com.bitwarden.network.model.JwtTokenDataJson
+import com.bitwarden.network.model.KdfJson
 import com.bitwarden.network.model.KdfTypeJson
+import com.bitwarden.network.model.MasterPasswordUnlockDataJson
 import com.bitwarden.network.model.TrustedDeviceUserDecryptionOptionsJson
 import com.bitwarden.network.model.UserDecryptionOptionsJson
 import com.bitwarden.network.model.createMockAccountKeysJson
@@ -124,7 +126,9 @@ class GetTokenResponseExtensionsTest {
                     profile = PROFILE_1.copy(
                         forcePasswordResetReason = ForcePasswordResetReason
                             .WEAK_MASTER_PASSWORD_ON_LOGIN,
-                        userDecryptionOptions = USER_DECRYPTION_OPTIONS_WITHOUT_REASON,
+                        userDecryptionOptions = USER_DECRYPTION_OPTIONS_WITHOUT_REASON.copy(
+                            masterPasswordUnlock = LEGACY_MASTER_PASSWORD_UNLOCK,
+                        ),
                     ),
                 ),
             ),
@@ -182,7 +186,9 @@ class GetTokenResponseExtensionsTest {
                     profile = PROFILE_1.copy(
                         forcePasswordResetReason = ForcePasswordResetReason
                             .ADMIN_FORCE_PASSWORD_RESET,
-                        userDecryptionOptions = USER_DECRYPTION_OPTIONS_WITHOUT_REASON,
+                        userDecryptionOptions = USER_DECRYPTION_OPTIONS_WITHOUT_REASON.copy(
+                            masterPasswordUnlock = LEGACY_MASTER_PASSWORD_UNLOCK,
+                        ),
                     ),
                 ),
             ),
@@ -196,6 +202,30 @@ class GetTokenResponseExtensionsTest {
                 environmentUrlData = EnvironmentUrlDataJson.DEFAULT_US,
                 passwordPassesPolicy = false,
             ),
+        )
+    }
+
+    @Suppress("MaxLineLength")
+    @Test
+    fun `toUserState keeps an unlock blob the server already sent`() {
+        val provided = LEGACY_MASTER_PASSWORD_UNLOCK.copy(masterKeyWrappedUserKey = "server")
+        val options = USER_DECRYPTION_OPTIONS_WITHOUT_REASON.copy(masterPasswordUnlock = provided)
+        every { parseJwtTokenDataOrNull(ACCESS_TOKEN_1) } returns JWT_TOKEN_DATA
+
+        assertEquals(
+            provided,
+            GET_TOKEN_RESPONSE_SUCCESS
+                .copy(userDecryptionOptions = options)
+                .toUserState(
+                    previousUserState = null,
+                    environmentUrlData = EnvironmentUrlDataJson.DEFAULT_US,
+                    passwordPassesPolicy = true,
+                )
+                .accounts
+                .getValue(USER_ID_1)
+                .profile
+                .userDecryptionOptions
+                ?.masterPasswordUnlock,
         )
     }
 }
@@ -248,6 +278,17 @@ private val USER_DECRYPTION_OPTIONS = UserDecryptionOptionsJson(
  * Decryption options that produce no [ForcePasswordResetReason] of their own, so that the
  * weak-password fallback is the only reason left in play.
  */
+private val LEGACY_MASTER_PASSWORD_UNLOCK = MasterPasswordUnlockDataJson(
+    salt = "test@bitwarden.com",
+    kdf = KdfJson(
+        kdfType = KdfTypeJson.ARGON2_ID,
+        iterations = 600000,
+        memory = 16,
+        parallelism = 4,
+    ),
+    masterKeyWrappedUserKey = "key",
+)
+
 private val USER_DECRYPTION_OPTIONS_WITHOUT_REASON = UserDecryptionOptionsJson(
     hasMasterPassword = true,
     trustedDeviceUserDecryptionOptions = null,

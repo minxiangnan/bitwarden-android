@@ -4442,7 +4442,6 @@ class VaultViewModelTest : BaseViewModelTest() {
         val expectedState = DEFAULT_STATE.copy(
             dialog = VaultState.DialogState.SelectVaultAddItemType(
                 excludedOptions = persistentListOf(
-                    CreateVaultItemType.SSH_KEY,
                     CreateVaultItemType.BANK_ACCOUNT,
                     CreateVaultItemType.LICENSE,
                     CreateVaultItemType.PASSPORT,
@@ -4475,7 +4474,6 @@ class VaultViewModelTest : BaseViewModelTest() {
             val expectedState = DEFAULT_STATE.copy(
                 dialog = VaultState.DialogState.SelectVaultAddItemType(
                     excludedOptions = persistentListOf(
-                        CreateVaultItemType.SSH_KEY,
                         CreateVaultItemType.CARD,
                         CreateVaultItemType.BANK_ACCOUNT,
                         CreateVaultItemType.LICENSE,
@@ -4500,7 +4498,7 @@ class VaultViewModelTest : BaseViewModelTest() {
 
         val expectedState = DEFAULT_STATE.copy(
             dialog = VaultState.DialogState.SelectVaultAddItemType(
-                excludedOptions = persistentListOf(CreateVaultItemType.SSH_KEY),
+                excludedOptions = persistentListOf(),
             ),
             isNewItemTypesEnabled = true,
         )

@@ -37,22 +37,22 @@ class LoginAuthenticatorLinkViewModel @Inject constructor(
         raw: String,
         account: String,
         issuer: String,
-        onResult: (String?) -> Unit,
+        onResult: (String?, String?) -> Unit,
     ) {
         viewModelScope.launch {
             val uri = authenticatorUri(raw, account, issuer)
             if (uri == null) {
-                onResult(null)
+                onResult(null, "密钥无效")
                 return@launch
             }
             if (cipherId != null) {
                 val saved = repository.writeLoginTotp(cipherId, raw, account, issuer)
                 if (saved.isFailure) {
-                    onResult(null)
+                    onResult(null, saved.exceptionOrNull()?.message ?: "没有保存")
                     return@launch
                 }
             }
-            onResult(uri)
+            onResult(uri, null)
         }
     }
 
@@ -62,23 +62,23 @@ class LoginAuthenticatorLinkViewModel @Inject constructor(
     fun bind(
         cipherId: String?,
         entryId: String,
-        onResult: (String?) -> Unit,
+        onResult: (String?, String?) -> Unit,
     ) {
         viewModelScope.launch {
             val entry = repository.bindableAuthenticators(cipherId)
                 .firstOrNull { it.id == entryId }
             if (entry == null) {
-                onResult(null)
+                onResult(null, "找不到这条验证码")
                 return@launch
             }
             if (cipherId != null) {
                 val saved = repository.bindAuthenticator(cipherId, entryId)
                 if (saved.isFailure) {
-                    onResult(null)
+                    onResult(null, saved.exceptionOrNull()?.message ?: "没有关联")
                     return@launch
                 }
             }
-            onResult(toOtpAuthUri(entry))
+            onResult(toOtpAuthUri(entry), null)
         }
     }
 
@@ -90,33 +90,37 @@ class LoginAuthenticatorLinkViewModel @Inject constructor(
         totp: String,
         account: String,
         issuer: String,
-        onDone: (Boolean) -> Unit,
+        onDone: (Boolean, String?) -> Unit,
     ) {
         viewModelScope.launch {
-            val done = if (cipherId == null) {
-                val parts = loginTotpParts(LinkedLogin("", issuer, account, totp))
-                if (parts == null) {
-                    true
-                } else {
-                    repository.save(
-                        entryId = null,
-                        draft = AuthenticatorDraft(
-                            name = parts.account,
-                            issuer = parts.issuer,
-                            secret = parts.secret,
-                            algorithm = parts.algorithm,
-                            digits = parts.digits,
-                            period = parts.period,
-                            kind = parts.kind,
-                            counter = parts.counter,
-                        ),
-                    ).isSuccess
-                }
-            } else {
-                repository.unlinkLogin(cipherId, totp).isSuccess
+            if (cipherId == null) {
+                onDone(saveUnlinkedDraft(account, issuer, totp), null)
+                return@launch
             }
-            onDone(done)
+            val result = repository.unlinkLogin(cipherId, totp)
+            onDone(result.isSuccess, result.getOrNull() ?: result.exceptionOrNull()?.message)
         }
+    }
+
+    private suspend fun saveUnlinkedDraft(
+        account: String,
+        issuer: String,
+        totp: String,
+    ): Boolean {
+        val parts = loginTotpParts(LinkedLogin("", issuer, account, totp)) ?: return true
+        return repository.save(
+            entryId = null,
+            draft = AuthenticatorDraft(
+                name = parts.account,
+                issuer = parts.issuer,
+                secret = parts.secret,
+                algorithm = parts.algorithm,
+                digits = parts.digits,
+                period = parts.period,
+                kind = parts.kind,
+                counter = parts.counter,
+            ),
+        ).isSuccess
     }
 
     /**

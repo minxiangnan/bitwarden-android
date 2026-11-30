@@ -1,5 +1,6 @@
 package com.bitwarden.network.model
 
+import com.bitwarden.network.serializer.FlexibleCipherDataSerializer
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -763,6 +764,7 @@ data class SyncResponseJson(
         @Contextual
         val archivedDate: Instant?,
 
+        @Serializable(with = FlexibleCipherDataSerializer::class)
         @SerialName("data")
         val data: String?,
 

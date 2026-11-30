@@ -88,7 +88,6 @@ class FlagKeyTest {
                 FlagKey.V2EncryptionKeyConnector,
                 FlagKey.V2EncryptionPassword,
                 FlagKey.V2EncryptionTde,
-                FlagKey.NewItemTypes,
                 FlagKey.FillAssistTargetingRules,
                 FlagKey.ManageDevices,
                 FlagKey.FedRamp,
@@ -103,5 +102,6 @@ class FlagKeyTest {
                 !it.defaultValue
             },
         )
+        assertTrue(FlagKey.NewItemTypes.defaultValue)
     }
 }

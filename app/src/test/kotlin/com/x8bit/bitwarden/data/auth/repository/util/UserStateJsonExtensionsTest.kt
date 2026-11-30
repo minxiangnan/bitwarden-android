@@ -2260,7 +2260,7 @@ class UserStateJsonExtensionsTest {
 
     @Test
     @Suppress("MaxLineLength")
-    fun `toUpdatedUserStateJson should clear hasMasterPassword and masterPasswordUnlock when syncResponse has no userDecryption`() {
+    fun `toUpdatedUserStateJson should keep master password options when sync omits userDecryption`() {
         val keyConnectorOptions = KeyConnectorUserDecryptionOptionsJson("keyConnectorUrl")
         val originalProfile = AccountJson.Profile(
             userId = "activeUserId",
@@ -2323,12 +2323,6 @@ class UserStateJsonExtensionsTest {
                             hasPremiumFromOrganization = true,
                             isTwoFactorEnabled = false,
                             creationDate = Instant.parse("2024-09-13T01:00:00.00Z"),
-                            userDecryptionOptions = UserDecryptionOptionsJson(
-                                hasMasterPassword = false,
-                                trustedDeviceUserDecryptionOptions = null,
-                                keyConnectorUserDecryptionOptions = keyConnectorOptions,
-                                masterPasswordUnlock = null,
-                            ),
                         ),
                     ),
                 ),
