@@ -1,29 +1,30 @@
 package com.x8bit.bitwarden.ui.vault.feature.vault
 
-import android.view.HapticFeedbackConstants
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.tooling.preview.Preview
-import com.bitwarden.ui.platform.components.button.BitwardenTextButton
 import com.bitwarden.ui.platform.components.icon.model.IconData
 import com.bitwarden.ui.platform.components.model.CardStyle
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.theme.BitwardenTheme
 import com.x8bit.bitwarden.ui.platform.components.listitem.BitwardenListItem
 import com.x8bit.bitwarden.ui.platform.components.listitem.SelectionItemData
+import com.x8bit.bitwarden.ui.platform.components.listitem.TrailingIconAction
 import com.x8bit.bitwarden.ui.vault.feature.itemlisting.model.ListingItemOverflowAction
+import com.x8bit.bitwarden.ui.vault.feature.itemlisting.primaryListCopyAction
+import com.x8bit.bitwarden.ui.vault.feature.itemlisting.vaultListOptionDescription
+import com.x8bit.bitwarden.ui.vault.feature.itemlisting.vaultListOptionText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /**
  * A Composable function that displays a row item for different types of vault entries.
+ *
+ * Copy stays inside the card: one trailing icon for the primary secret, and the
+ * rest of the copy actions in the overflow menu. [noteCopyLabel] is the generic
+ * password wording (复制全文) used for both.
  *
  * @param startIcon The [IconData] object used to draw the icon at the start of the item.
  * @param startIconTestTag The test tag for the [startIcon].
@@ -35,6 +36,7 @@ import kotlinx.collections.immutable.toImmutableList
  * @param cardStyle Indicates the type of card style to be applied.
  * @param modifier An optional [Modifier] for this Composable, defaulting to an empty Modifier.
  * This allows the caller to specify things like padding, size, etc.
+ * @param noteCopyLabel Label for a generic-password note copy, or null for other items.
  */
 @Composable
 fun VaultEntryListItem(
@@ -48,14 +50,13 @@ fun VaultEntryListItem(
     modifier: Modifier = Modifier,
     trailingLabelIcons: ImmutableList<IconData> = persistentListOf(),
     supportingLabel: String? = null,
+    noteCopyLabel: String? = null,
 ) {
-    val copyActions = overflowOptions.filter { option ->
-        option is ListingItemOverflowAction.VaultAction.CopyUsernameClick ||
-            option is ListingItemOverflowAction.VaultAction.CopyPasswordClick ||
-            option is ListingItemOverflowAction.VaultAction.CopyTotpClick
-    }
-    Column(modifier = modifier) {
-        BitwardenListItem(
+    val primaryCopy = primaryListCopyAction(
+        options = overflowOptions,
+        preferNote = noteCopyLabel != null,
+    )
+    BitwardenListItem(
         label = label,
         supportingLabel = supportingLabel,
         startIcon = startIcon,
@@ -65,34 +66,29 @@ fun VaultEntryListItem(
         selectionDataList = overflowOptions
             .map { option ->
                 SelectionItemData(
-                    text = option.title(),
-                    contentDescription = option.contentDescription(),
+                    text = vaultListOptionText(option = option, noteCopyLabel = noteCopyLabel),
+                    contentDescription = vaultListOptionDescription(
+                        option = option,
+                        noteCopyLabel = noteCopyLabel,
+                    ),
                     onClick = { onOverflowOptionClick(option) },
                 )
             }
             .toImmutableList(),
+        trailingAction = primaryCopy?.let { action ->
+            TrailingIconAction(
+                iconRes = BitwardenDrawable.ic_copy,
+                contentDescription = vaultListOptionDescription(
+                    option = action,
+                    noteCopyLabel = noteCopyLabel,
+                ),
+                testTag = "VaultItemCopy",
+                onClick = { onOverflowOptionClick(action) },
+            )
+        },
         cardStyle = cardStyle,
-        modifier = Modifier.fillMaxWidth(),
-        )
-        if (copyActions.isNotEmpty()) {
-            val view = LocalView.current
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-            ) {
-                copyActions.forEach { action ->
-                    BitwardenTextButton(
-                        label = action.title(),
-                        onClick = {
-                            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                            onOverflowOptionClick(action)
-                        },
-                    )
-                }
-            }
-        }
-    }
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
 @Preview

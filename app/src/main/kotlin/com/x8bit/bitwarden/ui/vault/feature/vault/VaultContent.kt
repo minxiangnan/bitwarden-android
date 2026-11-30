@@ -23,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bitwarden.ui.platform.base.util.standardHorizontalMargin
 import com.bitwarden.ui.platform.base.util.toListItemCardStyle
-import com.bitwarden.ui.platform.components.button.BitwardenTextButton
 import com.bitwarden.ui.platform.components.dialog.BitwardenTwoButtonDialog
 import com.bitwarden.ui.platform.components.header.BitwardenExpandingListHeader
 import com.bitwarden.ui.platform.components.icon.model.IconData
@@ -37,7 +36,6 @@ import com.x8bit.bitwarden.ui.vault.feature.itemlisting.model.ListingItemOverflo
 import com.x8bit.bitwarden.ui.vault.feature.vault.handlers.VaultHandlers
 import com.x8bit.bitwarden.ui.vault.generic.genericPasswordSummary
 import com.x8bit.bitwarden.ui.vault.generic.genericPasswordText
-import com.x8bit.bitwarden.ui.vault.generic.rememberCopyGenericPassword
 import kotlinx.collections.immutable.ImmutableSet
 
 private const val TOTP_TYPES_COUNT: Int = 1
@@ -278,7 +276,6 @@ private fun LazyListScope.favoritesSection(
         key = { _, favorite -> "favorite_${favorite.id}" },
     ) { index, favoriteItem ->
         val secret = genericPasswordText(favoriteItem.id)
-        val copySecret = rememberCopyGenericPassword()
         VaultEntryListItem(
             startIcon = if (secret != null) {
                 IconData.Local(iconRes = BitwardenDrawable.ic_key)
@@ -305,31 +302,15 @@ private fun LazyListScope.favoritesSection(
             cardStyle = state
                 .favoriteItems
                 .toListItemCardStyle(index = index, dividerPadding = 56.dp),
+            noteCopyLabel = secret?.let {
+                stringResource(id = BitwardenString.zh_generic_password_copy)
+            },
             modifier = Modifier
                 .animateItem()
                 .fillMaxWidth()
                 .testTag("CipherCell")
                 .standardHorizontalMargin(),
         )
-        if (secret != null) {
-            BitwardenTextButton(
-                label = stringResource(id = BitwardenString.zh_generic_password_copy),
-                onClick = {
-                    copyGenericPassword(
-                        secret = secret,
-                        requiresReprompt = favoriteItem.shouldShowMasterPasswordReprompt,
-                        copyAction = favoriteItem.overflowOptions
-                            .filterIsInstance<ListingItemOverflowAction.VaultAction.CopyNoteClick>()
-                            .firstOrNull(),
-                        copySecret = copySecret,
-                        onNeedsReprompt = { action ->
-                            onVaultItemOverflowOptionClick(favoriteItem, action)
-                        },
-                    )
-                },
-                modifier = Modifier.standardHorizontalMargin(),
-            )
-        }
     }
 }
 
@@ -349,7 +330,6 @@ private fun LazyListScope.filteredItemsSection(
         key = { _, item -> "type_filter_${item.id}" },
     ) { index, item ->
         val secret = genericPasswordText(item.id)
-        val copySecret = rememberCopyGenericPassword()
         VaultEntryListItem(
             startIcon = if (secret != null) {
                 IconData.Local(iconRes = BitwardenDrawable.ic_key)
@@ -370,31 +350,15 @@ private fun LazyListScope.filteredItemsSection(
                 onVaultItemOverflowOptionClick(item, action)
             },
             cardStyle = items.toListItemCardStyle(index = index, dividerPadding = 56.dp),
+            noteCopyLabel = secret?.let {
+                stringResource(id = BitwardenString.zh_generic_password_copy)
+            },
             modifier = Modifier
                 .animateItem()
                 .fillMaxWidth()
                 .testTag("CipherCell")
                 .standardHorizontalMargin(),
         )
-        if (secret != null) {
-            BitwardenTextButton(
-                label = stringResource(id = BitwardenString.zh_generic_password_copy),
-                onClick = {
-                    copyGenericPassword(
-                        secret = secret,
-                        requiresReprompt = item.shouldShowMasterPasswordReprompt,
-                        copyAction = item.overflowOptions
-                            .filterIsInstance<ListingItemOverflowAction.VaultAction.CopyNoteClick>()
-                            .firstOrNull(),
-                        copySecret = copySecret,
-                        onNeedsReprompt = { action ->
-                            onVaultItemOverflowOptionClick(item, action)
-                        },
-                    )
-                },
-                modifier = Modifier.standardHorizontalMargin(),
-            )
-        }
     }
 }
 
@@ -465,7 +429,6 @@ private fun LazyListScope.noFolderSection(
         key = { _, noFolderItem -> "no_folder_${noFolderItem.id}" },
     ) { index, noFolderItem ->
         val secret = genericPasswordText(noFolderItem.id)
-        val copySecret = rememberCopyGenericPassword()
         VaultEntryListItem(
             startIcon = if (secret != null) {
                 IconData.Local(iconRes = BitwardenDrawable.ic_key)
@@ -492,31 +455,15 @@ private fun LazyListScope.noFolderSection(
             cardStyle = state
                 .noFolderItems
                 .toListItemCardStyle(index = index, dividerPadding = 56.dp),
+            noteCopyLabel = secret?.let {
+                stringResource(id = BitwardenString.zh_generic_password_copy)
+            },
             modifier = Modifier
                 .animateItem()
                 .fillMaxWidth()
                 .testTag("CipherCell")
                 .standardHorizontalMargin(),
         )
-        if (secret != null) {
-            BitwardenTextButton(
-                label = stringResource(id = BitwardenString.zh_generic_password_copy),
-                onClick = {
-                    copyGenericPassword(
-                        secret = secret,
-                        requiresReprompt = noFolderItem.shouldShowMasterPasswordReprompt,
-                        copyAction = noFolderItem.overflowOptions
-                            .filterIsInstance<ListingItemOverflowAction.VaultAction.CopyNoteClick>()
-                            .firstOrNull(),
-                        copySecret = copySecret,
-                        onNeedsReprompt = { action ->
-                            onVaultItemOverflowOptionClick(noFolderItem, action)
-                        },
-                    )
-                },
-                modifier = Modifier.standardHorizontalMargin(),
-            )
-        }
     }
 }
 
@@ -640,18 +587,4 @@ private fun genericPreview(
     null
 } else {
     secret?.let(::genericPasswordSummary) ?: fallback
-}
-
-private fun copyGenericPassword(
-    secret: String,
-    requiresReprompt: Boolean,
-    copyAction: ListingItemOverflowAction.VaultAction.CopyNoteClick?,
-    copySecret: (String) -> Unit,
-    onNeedsReprompt: (ListingItemOverflowAction.VaultAction) -> Unit,
-) {
-    if (requiresReprompt && copyAction != null) {
-        onNeedsReprompt(copyAction)
-    } else if (!requiresReprompt) {
-        copySecret(secret)
-    }
 }
