@@ -304,6 +304,18 @@ MCP 会话接口是 `/api/mcp/status`、`/api/mcp/token`、`/api/mcp/token/enc`�
 | `com.minxiangnan.bitwarden.zh-x86.apk` | 46,216,671 | `268ed21a79597977676e96554b298380a21d824480b2bf2679a8a55a161dc672` |
 | `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,118,543 | `bcc9301c84cb3ad2bc84b4756953d06c0ebc0297d860fb6a2fdfce3d2a5821a9` |
 
+1.1.7 把验证器的纵向折叠分组改成搜索框下面一排可以横滑的标签。「全部 N」、各个分组的名称和数量、「未分组 N」排在一行。选中是赤陶填充，没选中是描边，没有黑色。空分组仍然显示，只是淡一些。默认是「全部」，下面的验证码直接平铺。点一个分组只显示那一组，这个选择记在本机，重启和切换页面后还在。行尾的「编辑」打开分组管理，新建、重命名、排序和删除都还在，删除仍要确认两次，条目回到未分组。长按可以在「全部」里调整总顺序，也可以在单个分组里按该组的相邻条目调整顺序。存储格式没变：`zh.totp.group`、`zh.totp.order` 和分组目录记录，和扩展互通。没有命名分组时不显示这排标签，列表保持平铺。色板不变。版本号是 1.1.7（versionCode 20）。签名仍是 1.0.1 起的那把发布密钥。
+
+1.1.7：
+
+| APK | 大小 | SHA-256 |
+| --- | --- | --- |
+| `com.minxiangnan.bitwarden.zh-arm64-v8a.apk` | 46,429,565 | `c090a33d26869f88b5a6385b5311786bd8e6f885d2178d4eb0f35682312c3118` |
+| `com.minxiangnan.bitwarden.zh-armeabi-v7a.apk` | 43,308,503 | `9d8773693e72f535ab988c55005638ec7fe0d08df64c254f6fdda00d508252b4` |
+| `com.minxiangnan.bitwarden.zh-x86_64.apk` | 45,830,720 | `d6ad20788a5a5ca67427914b763ffc5a0a9d53446def7d4bbdd129fb23040ea0` |
+| `com.minxiangnan.bitwarden.zh-x86.apk` | 46,230,483 | `64fd1accd959d762cf37536b9ffb67e9efd88ce23e8b088d379b353a20a2c072` |
+| `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,132,355 | `c38d80a2f237760748d7b2eec1e4242ea021d5bdd2012eb39de99fb71e41f8da` |
+
 1.1.6 让生成器记住上一次生成的密码和用户名。打开生成器、切换标签、回到前台或旋转屏幕都不会重新生成；只有第一次没有旧值，或者点刷新，才会生成新的。长度和字符集的改动在下一次手动刷新时生效，用户自己改选项时也可以立刻重算。复制后顶部出现和验证器一样的气泡，「密码已复制」或「用户名已复制」，带轻触反馈，不再额外弹底部提示。色板不变。版本号是 1.1.6（versionCode 19）。签名仍是 1.0.1 起的那把发布密钥。
 
 1.1.6：

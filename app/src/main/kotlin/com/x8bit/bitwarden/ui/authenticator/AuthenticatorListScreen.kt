@@ -13,7 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -118,9 +116,7 @@ fun AuthenticatorListScreen(
     ),
 ) {
     val state by viewModel.stateFlow.collectAsState()
-    val canReorder = !trash &&
-        state.query.isBlank() &&
-        state.group == null
+    val canReorder = !trash && state.query.isBlank()
     val snackbarHostState = rememberBitwardenSnackbarHostState()
     val view = LocalView.current
     LaunchedEffect(viewModel) {
@@ -387,35 +383,14 @@ fun AuthenticatorListScreen(
                             .padding(top = 4.dp),
                     )
                 }
-                if (state.groups.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        GroupChip(
-                            label = stringResource(BitwardenString.zh_authenticator_all_groups),
-                            selected = state.group == null,
-                            onClick = {
-                                viewModel.trySendAction(
-                                    AuthenticatorListAction.GroupSelected(null),
-                                )
-                            },
-                        )
-                        state.groups.forEach { group ->
-                            GroupChip(
-                                label = group,
-                                selected = state.group == group,
-                                onClick = {
-                                    viewModel.trySendAction(
-                                        AuthenticatorListAction.GroupSelected(group),
-                                    )
-                                },
-                            )
-                        }
-                    }
-                }
+                AuthenticatorFilterChips(
+                    chips = state.chips,
+                    selectedId = state.selectedGroupId,
+                    onSelect = { groupId ->
+                        viewModel.trySendAction(AuthenticatorListAction.GroupSelected(groupId))
+                    },
+                    onEdit = onGroups,
+                )
             }
             state.message?.let { message ->
                 Text(
@@ -443,7 +418,7 @@ fun AuthenticatorListScreen(
                     )
                 }
             }
-            if (state.lines.isEmpty() && state.status != AuthenticatorSyncStatus.LOADING) {
+            if (state.rows.isEmpty() && state.status != AuthenticatorSyncStatus.LOADING) {
                 AuthenticatorEmpty(
                     trash = trash,
                     onScan = requestScan,
@@ -451,19 +426,19 @@ fun AuthenticatorListScreen(
                 )
             }
             val listState = rememberLazyListState()
-            var dragLines by remember { mutableStateOf<List<AuthenticatorLine>?>(null) }
+            var dragRows by remember { mutableStateOf<List<AuthenticatorRow>?>(null) }
             var draggingId by remember { mutableStateOf<String?>(null) }
-            val shownLines = dragLines ?: state.lines
+            val shownRows = dragRows ?: state.rows
             LaunchedEffect(canReorder) {
                 if (!canReorder) {
-                    dragLines = null
+                    dragRows = null
                     draggingId = null
                 }
             }
-            LaunchedEffect(state.lines) {
-                val dragging = dragLines ?: return@LaunchedEffect
-                if (state.lines == dragging) {
-                    dragLines = null
+            LaunchedEffect(state.rows) {
+                val dragging = dragRows ?: return@LaunchedEffect
+                if (state.rows == dragging) {
+                    dragRows = null
                 }
             }
             LazyColumn(
@@ -471,31 +446,8 @@ fun AuthenticatorListScreen(
                 contentPadding = PaddingValues(bottom = 96.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                itemsIndexed(shownLines, key = { _, line ->
-                    when (line) {
-                        is AuthenticatorLine.Header -> "header-${line.sectionId}"
-                        is AuthenticatorLine.Code -> line.row.id
-                    }
-                }) { index, line ->
-                    if (line is AuthenticatorLine.Header) {
-                        AuthenticatorGroupHeader(
-                            title = line.title,
-                            count = line.count,
-                            collapsed = line.collapsed,
-                            onClick = {
-                                viewModel.trySendAction(
-                                    AuthenticatorListAction.ToggleCollapsed(line.sectionId),
-                                )
-                            },
-                        )
-                        return@itemsIndexed
-                    }
-                    val row = (line as AuthenticatorLine.Code).row
-                    val sectionRows = shownLines.mapNotNull { item ->
-                        (item as? AuthenticatorLine.Code)?.row
-                    }.filter { it.groupId == row.groupId }
-                    val sectionIndex = sectionRows.indexOfFirst { it.id == row.id }
-                    val sectionLast = sectionRows.lastIndex
+                itemsIndexed(shownRows, key = { _, row -> row.id }) { index, row ->
+                    val sectionLast = shownRows.lastIndex
                     val lift by animateFloatAsState(
                         targetValue = if (draggingId == row.id) 1f else 0f,
                         animationSpec = tween(durationMillis = ROW_MOVE_MILLIS),
@@ -504,9 +456,9 @@ fun AuthenticatorListScreen(
                     val scale = 1f + (ROW_LIFT_SCALE - 1f) * lift
                     val tint = BitwardenTheme.colorScheme.icon.secondary
                     val groupedShape = when {
-                        sectionRows.size <= 1 -> RoundedCornerShape(16.dp)
-                        sectionIndex == 0 -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-                        sectionIndex == sectionLast -> RoundedCornerShape(
+                        shownRows.size <= 1 -> RoundedCornerShape(16.dp)
+                        index == 0 -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+                        index == sectionLast -> RoundedCornerShape(
                             bottomStart = 16.dp,
                             bottomEnd = 16.dp,
                         )
@@ -516,10 +468,10 @@ fun AuthenticatorListScreen(
                         row = row,
                         query = state.query,
                         trash = trash,
-                        canMoveUp = canReorder && sectionIndex > 0,
-                        canMoveDown = canReorder && sectionIndex < sectionLast,
+                        canMoveUp = canReorder && index > 0,
+                        canMoveDown = canReorder && index < sectionLast,
                         allowCopy = true,
-                        showDivider = sectionIndex != sectionLast,
+                        showDivider = index != sectionLast,
                         modifier = Modifier
                             .padding(horizontal = 16.dp)
                             .animateItem(
@@ -555,7 +507,7 @@ fun AuthenticatorListScreen(
                         } else {
                             AuthenticatorReorder(
                                 index = index,
-                                lastIndex = shownLines.lastIndex,
+                                lastIndex = shownRows.lastIndex,
                                 listState = listState,
                                 onDragStart = {
                                     val feedback = if (
@@ -568,45 +520,26 @@ fun AuthenticatorListScreen(
                                     }
                                     view.performHapticFeedback(feedback)
                                     draggingId = row.id
-                                    if (dragLines == null) dragLines = state.lines
+                                    if (dragRows == null) dragRows = state.rows
                                 },
                                 onShift = { target ->
-                                    dragLines = shiftAuthenticatorLine(
-                                        dragLines ?: state.lines,
+                                    dragRows = shiftAuthenticatorRows(
+                                        dragRows ?: state.rows,
                                         row.id,
                                         target,
                                     )
                                 },
                                 onDrop = { start ->
                                     draggingId = null
-                                    val lines = dragLines ?: shownLines
-                                    val drop = if (start < 0) {
-                                        null
-                                    } else {
-                                        groupDrop(lines, row.id, row.groupId)
-                                    }
-                                    val origin = groupDrop(state.lines, row.id, row.groupId)
-                                    dragLines = null
-                                    when (drop) {
-                                        is GroupDrop.Reorder -> {
-                                            val from = (origin as? GroupDrop.Reorder)?.toIndex
-                                            if (from != null && drop.toIndex != from) {
-                                                viewModel.trySendAction(
-                                                    AuthenticatorListAction.MoveTo(
-                                                        row.id,
-                                                        drop.toIndex,
-                                                    ),
-                                                )
-                                            }
-                                        }
-                                        is GroupDrop.Move -> viewModel.trySendAction(
-                                            AuthenticatorListAction.PlaceInGroup(
-                                                row.id,
-                                                drop.groupId,
-                                                drop.toIndex,
-                                            ),
+                                    val rows = dragRows ?: shownRows
+                                    val dropped = rows.indexOfFirst { it.id == row.id }
+                                    val origin = state.rows.indexOfFirst { it.id == row.id }
+                                    dragRows = null
+                                    val placed = dropped >= 0 && origin >= 0 && dropped != origin
+                                    if (start >= 0 && placed) {
+                                        viewModel.trySendAction(
+                                            AuthenticatorListAction.MoveTo(row.id, dropped),
                                         )
-                                        null -> Unit
                                     }
                                     if (start >= 0) {
                                         view.performHapticFeedback(
@@ -622,12 +555,12 @@ fun AuthenticatorListScreen(
                         onEdit = { onEdit(row.id) },
                         onMoveUp = {
                             viewModel.trySendAction(
-                                AuthenticatorListAction.MoveTo(row.id, sectionIndex - 1),
+                                AuthenticatorListAction.MoveTo(row.id, index - 1),
                             )
                         },
                         onMoveDown = {
                             viewModel.trySendAction(
-                                AuthenticatorListAction.MoveTo(row.id, sectionIndex + 1),
+                                AuthenticatorListAction.MoveTo(row.id, index + 1),
                             )
                         },
                         onMoveTop = {
@@ -946,33 +879,6 @@ private fun AuthenticatorListDialogs(
         }
         null -> Unit
     }
-}
-
-@Composable
-private fun GroupChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val background = if (selected) {
-        BitwardenTheme.colorScheme.icon.secondary
-    } else {
-        BitwardenTheme.colorScheme.background.secondary
-    }
-    val foreground = if (selected) {
-        BitwardenTheme.colorScheme.text.reversed
-    } else {
-        BitwardenTheme.colorScheme.text.primary
-    }
-    Text(
-        text = label,
-        color = foreground,
-        modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(background)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    )
 }
 
 @Composable

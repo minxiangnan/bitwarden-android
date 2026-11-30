@@ -309,19 +309,19 @@ class AuthenticatorRepository @Inject constructor(
     }
 
     /**
-     * Collapsed group ids on this device. An empty string is 未分组.
+     * Selected group chip on this device. Null is 全部. An empty string is 未分组.
      */
-    fun readCollapsed(): Set<String> {
-        val userId = activeUnlockedUserId() ?: return emptySet()
-        return diskSource.readCollapsed(userId).toSet()
+    fun readSelectedGroup(): String? {
+        val userId = activeUnlockedUserId() ?: return null
+        return diskSource.readSelectedGroup(userId)
     }
 
     /**
-     * Stores collapsed group ids on this device. Nothing is uploaded.
+     * Stores the selected group chip on this device. Nothing is uploaded.
      */
-    fun writeCollapsed(ids: Set<String>) {
+    fun writeSelectedGroup(id: String?) {
         val userId = activeUnlockedUserId() ?: return
-        diskSource.writeCollapsed(userId, ids.toList())
+        diskSource.writeSelectedGroup(userId, id)
     }
 
     /**

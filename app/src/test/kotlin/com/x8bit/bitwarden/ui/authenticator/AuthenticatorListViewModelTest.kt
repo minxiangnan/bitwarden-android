@@ -2,6 +2,9 @@ package com.x8bit.bitwarden.ui.authenticator
 
 import androidx.lifecycle.viewModelScope
 import com.bitwarden.ui.platform.base.BaseViewModelTest
+import com.x8bit.bitwarden.data.authenticator.group.AuthenticatorGroupRecord
+import com.x8bit.bitwarden.data.authenticator.group.catalogExtras
+import com.x8bit.bitwarden.data.authenticator.group.notesExtrasWithGroup
 import com.x8bit.bitwarden.data.authenticator.match.AuthenticatorSort
 import com.x8bit.bitwarden.data.authenticator.model.AuthenticatorAlgorithm
 import com.x8bit.bitwarden.data.authenticator.model.AuthenticatorEntryView
@@ -17,6 +20,7 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
 import kotlinx.coroutines.cancel
+import kotlinx.serialization.json.JsonObject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -31,8 +35,9 @@ class AuthenticatorListViewModelTest : BaseViewModelTest() {
     private val repository: AuthenticatorRepository = mockk {
         every { entries } returns MutableStateFlow(AuthenticatorSnapshot())
         every { scanNotice } returns MutableStateFlow(null)
-        every { readCollapsed() } returns emptySet()
-        every { writeCollapsed(any()) } just runs
+        every { readSelectedGroup() } returns null
+        every { writeSelectedGroup(null) } just runs
+        every { writeSelectedGroup(any()) } just runs
     }
     private val clipboardManager: BitwardenClipboardManager = mockk {
         every {
@@ -143,6 +148,35 @@ class AuthenticatorListViewModelTest : BaseViewModelTest() {
     }
 
     @Test
+    fun `a stored group is shown without reordering and a chip filters the list`() = runTest {
+        coEvery { repository.applyOrders(any()) } returns Result.success(Unit)
+        every { repository.readSelectedGroup() } returns "work"
+        val viewModel = viewModel()
+        try {
+            viewModel.applySnapshot(groupedSnapshot())
+            assertEquals(listOf("a", "c"), viewModel.stateFlow.value.rows.map { it.id })
+            assertEquals("work", viewModel.stateFlow.value.selectedGroupId)
+            assertEquals(
+                listOf(null, "work", "empty", ""),
+                viewModel.stateFlow.value.chips.map { it.id },
+            )
+            assertEquals(0, viewModel.stateFlow.value.chips.first { it.id == "empty" }.count)
+            coVerify(exactly = 0) { repository.applyOrders(any()) }
+
+            viewModel.trySendAction(AuthenticatorListAction.GroupSelected(null))
+            assertEquals(listOf("a", "b", "c"), viewModel.stateFlow.value.rows.map { it.id })
+            verify { repository.writeSelectedGroup(null) }
+
+            viewModel.trySendAction(AuthenticatorListAction.GroupSelected("work"))
+            viewModel.trySendAction(AuthenticatorListAction.MoveTo("c", 0))
+            assertEquals(listOf("c", "a"), viewModel.stateFlow.value.rows.map { it.id })
+            coVerify { repository.applyOrders(mapOf("c" to "0")) }
+        } finally {
+            viewModel.viewModelScope.cancel()
+        }
+    }
+
+    @Test
     fun `a name sort request keeps the custom order`() = runTest {
         val viewModel = viewModel()
         try {
@@ -166,7 +200,29 @@ class AuthenticatorListViewModelTest : BaseViewModelTest() {
         }
     }
 
-    private fun entry(id: String, order: String, name: String) = AuthenticatorEntryView(
+    private fun groupedSnapshot(): AuthenticatorSnapshot {
+        val groups = listOf(
+            AuthenticatorGroupRecord("work", "工作", 1000.0),
+            AuthenticatorGroupRecord("empty", "空组", 2000.0),
+        )
+        return AuthenticatorSnapshot(
+            status = AuthenticatorSyncStatus.READY,
+            editable = true,
+            entries = listOf(
+                entry("catalog", "0", "目录", catalogExtras(groups)),
+                entry("a", "1000", "甲", notesExtrasWithGroup(JsonObject(emptyMap()), "work")),
+                entry("b", "2000", "乙", JsonObject(emptyMap())),
+                entry("c", "3000", "丙", notesExtrasWithGroup(JsonObject(emptyMap()), "work")),
+            ),
+        )
+    }
+
+    private fun entry(
+        id: String,
+        order: String,
+        name: String,
+        extras: JsonObject = JsonObject(emptyMap()),
+    ) = AuthenticatorEntryView(
         id = id,
         name = name,
         issuer = "",
@@ -180,6 +236,7 @@ class AuthenticatorListViewModelTest : BaseViewModelTest() {
         revisionDate = "",
         creationDate = "",
         order = order,
+        extras = extras,
     )
 
     private fun viewModel() = AuthenticatorListViewModel(
