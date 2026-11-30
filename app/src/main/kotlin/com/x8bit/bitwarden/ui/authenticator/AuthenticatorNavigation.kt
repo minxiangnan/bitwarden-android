@@ -10,6 +10,7 @@ import com.bitwarden.ui.platform.navigation.util.slideUpEntry
  */
 fun EntryProviderScope<AuthenticatorGraph>.authenticatorDestinations(
     navigationController: NavigationController<AuthenticatorGraph>,
+    onOpenLogin: (String) -> Unit,
 ) {
     rootPushEntry<AuthenticatorGraph.ListRoute> {
         AuthenticatorListScreen(
@@ -20,6 +21,7 @@ fun EntryProviderScope<AuthenticatorGraph>.authenticatorDestinations(
             onTrash = { navigationController.navigate(AuthenticatorGraph.TrashRoute) },
             onMcp = { navigationController.navigate(AuthenticatorGraph.McpRoute) },
             onGroups = { navigationController.navigate(AuthenticatorGraph.GroupsRoute) },
+            onOpenLogin = onOpenLogin,
             onBack = {},
         )
     }
@@ -32,6 +34,7 @@ fun EntryProviderScope<AuthenticatorGraph>.authenticatorDestinations(
             onTrash = {},
             onMcp = {},
             onGroups = {},
+            onOpenLogin = {},
             onBack = { navigationController.navigateBack() },
         )
     }

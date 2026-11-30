@@ -35,6 +35,8 @@ class AuthenticatorListViewModelTest : BaseViewModelTest() {
     private val repository: AuthenticatorRepository = mockk {
         every { entries } returns MutableStateFlow(AuthenticatorSnapshot())
         every { scanNotice } returns MutableStateFlow(null)
+        every { pendingOpen } returns MutableStateFlow(null)
+        every { consumeOpen() } returns null
         every { readSelectedGroup() } returns null
         every { writeSelectedGroup(null) } just runs
         every { writeSelectedGroup(any()) } just runs

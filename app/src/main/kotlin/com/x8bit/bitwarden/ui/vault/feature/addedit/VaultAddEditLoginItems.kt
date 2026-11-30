@@ -51,6 +51,10 @@ fun LazyListScope.vaultAddEditLoginItems(
     loginItemTypeHandlers: VaultAddEditLoginTypeHandlers,
     windowAdaptiveInfo: WindowAdaptiveInfo,
     onTotpSetupClick: () -> Unit,
+    cipherId: String?,
+    itemName: String,
+    onTotpChanged: (String?) -> Unit,
+    onOpenAuthenticator: () -> Unit,
     onNextCoachMark: () -> Unit,
     onPreviousCoachMark: () -> Unit,
     onCoachMarkTourComplete: () -> Unit,
@@ -134,9 +138,14 @@ fun LazyListScope.vaultAddEditLoginItems(
     ) {
         TotpRow(
             totpKey = loginState.totp,
+            username = loginState.username,
+            itemName = itemName,
+            cipherId = cipherId,
             canViewTotp = loginState.canViewPassword,
             loginItemTypeHandlers = loginItemTypeHandlers,
             onTotpSetupClick = onTotpSetupClick,
+            onTotpChanged = onTotpChanged,
+            onOpenAuthenticator = onOpenAuthenticator,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -377,11 +386,30 @@ private fun CoachMarkScope<AddEditItemCoachMark>.PasswordRow(
 @Composable
 private fun TotpRow(
     totpKey: String?,
+    username: String,
+    itemName: String,
+    cipherId: String?,
     canViewTotp: Boolean,
     loginItemTypeHandlers: VaultAddEditLoginTypeHandlers,
     onTotpSetupClick: () -> Unit,
+    onTotpChanged: (String?) -> Unit,
+    onOpenAuthenticator: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (canViewTotp) {
+        LoginAuthenticatorLink(
+            cipherId = cipherId,
+            itemName = itemName,
+            username = username,
+            totp = totpKey,
+            canEdit = true,
+            onTotpChanged = onTotpChanged,
+            onScan = onTotpSetupClick,
+            onOpenAuthenticator = onOpenAuthenticator,
+            modifier = modifier,
+        )
+        return
+    }
     if (!canViewTotp && totpKey != null) {
         BitwardenHiddenPasswordField(
             label = stringResource(id = BitwardenString.authenticator_key),

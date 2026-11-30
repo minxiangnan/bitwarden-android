@@ -483,6 +483,7 @@ fun VaultAddEditScreen(
                         },
                         onCoachMarkDismissed = scrollBackToTop,
                         shouldShowLearnAboutLoginsCard = state.shouldShowLearnAboutNewLogins,
+                        onOpenAuthenticator = onNavigateBack,
                         modifier = Modifier
                             .fillMaxSize(),
                     )

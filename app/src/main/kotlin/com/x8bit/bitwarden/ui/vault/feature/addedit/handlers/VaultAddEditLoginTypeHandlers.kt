@@ -41,6 +41,7 @@ data class VaultAddEditLoginTypeHandlers(
     val onSetupTotpClick: (Boolean) -> Unit,
     val onCopyTotpKeyClick: (String) -> Unit,
     val onClearTotpKeyClick: () -> Unit,
+    val onTotpValueChange: (String?) -> Unit,
     val onAddNewUriClick: () -> Unit,
     val onPasswordVisibilityChange: (Boolean) -> Unit,
     val onClearFido2CredentialClick: () -> Unit,
@@ -122,6 +123,11 @@ data class VaultAddEditLoginTypeHandlers(
                 onClearTotpKeyClick = {
                     viewModel.trySendAction(
                         VaultAddEditAction.ItemType.LoginType.ClearTotpKeyClick,
+                    )
+                },
+                onTotpValueChange = { totp ->
+                    viewModel.trySendAction(
+                        VaultAddEditAction.ItemType.LoginType.SetTotp(totp),
                     )
                 },
                 onPasswordVisibilityChange = {

@@ -19,6 +19,7 @@ import com.x8bit.bitwarden.data.authenticator.otp.currentCode
 import com.x8bit.bitwarden.data.authenticator.otp.formatAuthenticatorCode
 import com.x8bit.bitwarden.data.authenticator.otp.entryKind
 import com.x8bit.bitwarden.data.authenticator.otp.nextTotpCode
+import com.x8bit.bitwarden.data.authenticator.link.projectedCipherId
 import com.x8bit.bitwarden.data.authenticator.otp.secondsRemaining
 import com.x8bit.bitwarden.data.authenticator.repository.AuthenticatorRepository
 import com.x8bit.bitwarden.data.authenticator.repository.AuthenticatorSnapshot
@@ -67,6 +68,16 @@ class AuthenticatorListViewModel @AssistedInject constructor(
      * tab's first composition can outlive the view model's startup collector.
      */
     val liveEntries: StateFlow<AuthenticatorSnapshot> = repository.entries
+
+    /**
+     * Login editor asked this tab to open one entry.
+     */
+    val pendingOpen: StateFlow<String?> = repository.pendingOpen
+
+    /**
+     * Clears the pending open so a later visit does not open it again.
+     */
+    fun consumeOpen(): String? = repository.consumeOpen()
 
     /**
      * Copies [incoming] into the list state.
@@ -356,6 +367,7 @@ class AuthenticatorListViewModel @AssistedInject constructor(
             favorite = favorite,
             alias = alias,
             groupId = groupId,
+            linkedLoginId = projectedCipherId(id),
             kindLabel = when (kind) {
                 AuthenticatorKind.STEAM -> "Steam"
                 AuthenticatorKind.HOTP -> "HOTP"
@@ -384,6 +396,7 @@ data class AuthenticatorRow(
     val favorite: Boolean,
     val alias: String?,
     val groupId: String? = null,
+    val linkedLoginId: String? = null,
     val kindLabel: String,
 )
 
