@@ -304,6 +304,18 @@ MCP 会话接口是 `/api/mcp/status`、`/api/mcp/token`、`/api/mcp/token/enc`�
 | `com.minxiangnan.bitwarden.zh-x86.apk` | 46,216,671 | `268ed21a79597977676e96554b298380a21d824480b2bf2679a8a55a161dc672` |
 | `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,118,543 | `bcc9301c84cb3ad2bc84b4756953d06c0ebc0297d860fb6a2fdfce3d2a5821a9` |
 
+1.1.17 能在省略 `MasterPasswordUnlock` 的 Vaultwarden 上解锁，同步时不再因为密码 `data` 是对象而把整库丢掉。验证器接口返回 404 时不再崩溃，并说明这台服务器还没有验证器同步；登录上解除关联时，即使单独建验证器记录失败，也会拿掉登录上的验证码并给出说明。添加菜单里有 SSH 密钥，银行账户、驾驶证、护照在服务器没下发新类型开关时也会出现。不会自动锁定，同步仍是实时的。版本号是 1.1.17（versionCode 30）。签名仍是 1.0.1 起的那把发布密钥。模拟器上对带 `/api/authenticator` 的自建 Vaultwarden 跑完了登录、芯片、九类条目的新建改名删除恢复、验证器同步分组和解关联、生成器、设置、自动填充的填入和保存、第二台客户端同步。记录在 `docs/dogfood/1.1.17.md`。
+
+1.1.17：
+
+| APK | 大小 | SHA-256 |
+| --- | --- | --- |
+| `com.minxiangnan.bitwarden.zh-arm64-v8a.apk` | 46,527,721 | `84cb85800df3e1535e4ad1e69581faf5339c0ae469c8f6cbe658baa3801adce0` |
+| `com.minxiangnan.bitwarden.zh-armeabi-v7a.apk` | 43,406,659 | `a1cc8aa5db0dcddba01256dc37585b3f9e2deb9a5095b074c0e1015bf60b9c8f` |
+| `com.minxiangnan.bitwarden.zh-x86_64.apk` | 45,928,876 | `6f9a7d4faa54a15ace355cfb7aa136cc72856fa03c56e39a4a12d9185c51d074` |
+| `com.minxiangnan.bitwarden.zh-x86.apk` | 46,328,639 | `6460c087065d8bf714d0852aa4cb5de5716eb2bb1531cf79ac2745f347da697f` |
+| `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,230,511 | `11b82e39d6f862b85079c95f9e35563218c8edb50a1f71d7e82b568ca00399ac` |
+
 1.1.16 查看和编辑条目时，登录密码、通用密码内容、卡号和安全码、隐藏自定义字段、SSH 私钥默认直接显示明文，眼睛仍可点一下藏起来。开了主密码二次验证的条目仍要先输入主密码，通过后才显示明文。密码库选项里新增「查看和编辑时默认显示密码」，默认打开，只存在这台设备上。明文用等宽字体，0 加下划线，O 和 I 用另一种颜色，l 加下划线，避免 0/O、1/l/I 看混。不会自动锁定，同步仍是实时的。版本号是 1.1.16（versionCode 29）。签名仍是 1.0.1 起的那把发布密钥。1.1.15 已经发布，所以这次没有改写 1.1.15。对 Vaultwarden 的整库增删改查模拟器矩阵这次仍没有跑。
 
 1.1.16：
