@@ -304,6 +304,18 @@ MCP 会话接口是 `/api/mcp/status`、`/api/mcp/token`、`/api/mcp/token/enc`�
 | `com.minxiangnan.bitwarden.zh-x86.apk` | 46,216,671 | `268ed21a79597977676e96554b298380a21d824480b2bf2679a8a55a161dc672` |
 | `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,118,543 | `bcc9301c84cb3ad2bc84b4756953d06c0ebc0297d860fb6a2fdfce3d2a5821a9` |
 
+1.1.14 收掉了密码库列表卡片外面漂着的橙色「复制全文」。收藏夹、未归类、类型筛选、条目列表和搜索里，复制都改到卡片里面：主密文（通用密码是全文，登录是密码）在条目右侧的复制按钮，用户名、验证码和备注仍在溢出菜单。通用密码的复制仍走原来的备注复制，开了主密码二次验证时会先弹出确认。条目详情页里的复制按钮没动。不会自动锁定，同步仍是实时的。版本号是 1.1.14（versionCode 27）。签名仍是 1.0.1 起的那把发布密钥。
+
+1.1.14：
+
+| APK | 大小 | SHA-256 |
+| --- | --- | --- |
+| `com.minxiangnan.bitwarden.zh-arm64-v8a.apk` | 46,512,049 | `cf412f9ae1c45fdf2af2119dde2b0cea9e1fb01d3f133aa5cb37d2be758534d6` |
+| `com.minxiangnan.bitwarden.zh-armeabi-v7a.apk` | 43,390,987 | `c4e9854fd21ddf9cd97ebf3f2e0aac3e7e19a7ac04125bee9df7f82188454104` |
+| `com.minxiangnan.bitwarden.zh-x86_64.apk` | 45,913,204 | `305acf57d7677605fa3421d71afbf60e29315c038ff383460b9bdcb687e48b67` |
+| `com.minxiangnan.bitwarden.zh-x86.apk` | 46,312,967 | `abd87fc6e2e6f94ef97d52e29c9d0505abd8f9ed386ad9b5b3f25312950aa1e9` |
+| `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,214,839 | `96835f5f84a694fefaf41a21159ea8732c7d658bea38d5eedfd043b9656bc927` |
+
 1.1.13 拿掉了密码库里那块又高又占地方的「类型」。搜索按钮下面改成一排可以横滑的筛选标签，样式和验证器分组一样：全部、登录、通用密码、支付卡、身份、安全笔记、SSH 密钥，每种后面带数量。没有条目的类型不显示；如果库里只有一种类型，整排也不显示。选中是赤陶底，没选中是描边，大约 32dp 高。点一下就在当前列表里筛选，选择记在这台设备上，不上传。银行账户、驾照和护照有条目时仍会出现在这排末尾。通用密码的主密码二次验证还在。不会自动锁定，同步仍是实时的。版本号是 1.1.13（versionCode 26）。签名仍是 1.0.1 起的那把发布密钥。
 
 1.1.13：
