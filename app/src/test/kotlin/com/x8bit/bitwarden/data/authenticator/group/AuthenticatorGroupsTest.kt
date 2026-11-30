@@ -5,11 +5,8 @@ import com.x8bit.bitwarden.data.authenticator.meta.splitAuthenticatorNotes
 import com.x8bit.bitwarden.data.authenticator.model.AuthenticatorAlgorithm
 import com.x8bit.bitwarden.data.authenticator.model.AuthenticatorEntryView
 import com.x8bit.bitwarden.data.authenticator.model.AuthenticatorMeta
-import com.x8bit.bitwarden.ui.authenticator.AuthenticatorLine
 import com.x8bit.bitwarden.ui.authenticator.AuthenticatorRow
-import com.x8bit.bitwarden.ui.authenticator.GroupDrop
-import com.x8bit.bitwarden.ui.authenticator.groupDrop
-import com.x8bit.bitwarden.ui.authenticator.shiftAuthenticatorLine
+import com.x8bit.bitwarden.ui.authenticator.shiftAuthenticatorRows
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -67,7 +64,7 @@ class AuthenticatorGroupsTest {
     }
 
     @Test
-    fun `sections put ungrouped last and stay flat without groups`() {
+    fun `chips list every group including empty ones and ungrouped last`() {
         val work = AuthenticatorGroupRecord("work", "工作", 1000.0)
         val home = AuthenticatorGroupRecord("home", "生活", 2000.0)
         val entries = listOf(
@@ -76,53 +73,45 @@ class AuthenticatorGroupsTest {
             entry("c", "丙", JsonObject(emptyMap()), order = "1"),
             entry("d", "丁", group("home"), order = "3"),
         )
-        val sections = authenticatorSections(
-            entries,
-            listOf(work, home),
-            setOf("home"),
-            searching = false,
-        )
-        assertEquals(listOf("work", "home", ""), sections.map { it.id })
-        assertEquals(listOf("甲"), sections[0].entries.map { it.name })
-        assertTrue(sections[1].collapsed)
-        assertEquals(UNGROUPED_TITLE, sections[2].title)
-        assertEquals(listOf("乙", "丙"), sections[2].entries.map { it.name })
-        val flat = authenticatorSections(entries, emptyList(), emptySet(), searching = false)
-        assertEquals("", flat.single().title)
-        assertEquals(4, flat.single().entries.size)
+        val chips = authenticatorFilterChips(entries, listOf(work, home))
+        assertEquals(listOf(null, "work", "home", ""), chips.map { it.id })
+        assertEquals(listOf(4, 1, 1, 2), chips.map { it.count })
+        assertEquals("工作", chips[1].name)
+        val workOnly = entriesForFilter(entries, listOf(work, home), "work")
+        assertEquals(listOf("甲"), workOnly.map { it.name })
+        val loose = entriesForFilter(entries, listOf(work, home), "")
+        assertEquals(listOf("乙", "丙"), loose.map { it.name })
+        val all = entriesForFilter(entries, listOf(work, home), null)
+        assertEquals(4, all.size)
+        assertTrue(authenticatorFilterChips(entries, emptyList()).isEmpty())
+        assertEquals(4, entriesForFilter(entries, emptyList(), "work").size)
     }
 
     @Test
-    fun `search spans groups and drops empty sections`() {
+    fun `an empty group stays on the chip row while search filters the list`() {
         val work = AuthenticatorGroupRecord("work", "工作", 1000.0)
+        val empty = AuthenticatorGroupRecord("empty", "空组", 2000.0)
         val entries = listOf(
             entry("a", "邮箱", group("work")),
             entry("b", "银行", JsonObject(emptyMap())),
         )
-        val found = authenticatorSections(
+        val chips = authenticatorFilterChips(entries, listOf(work, empty))
+        assertEquals(0, chips.first { it.id == "empty" }.count)
+        val found = entriesForFilter(
             entries.filter { it.name.contains("银行") },
-            listOf(work),
-            setOf(""),
-            searching = true,
+            listOf(work, empty),
+            null,
         )
-        assertEquals(listOf(""), found.map { it.id })
-        assertEquals(false, found.single().collapsed)
+        assertEquals(listOf("银行"), found.map { it.name })
     }
 
     @Test
-    fun `dragging across a header changes the group`() {
-        val lines = listOf(
-            AuthenticatorLine.Header("work", "工作", 1, false),
-            AuthenticatorLine.Code(row("a", "work")),
-            AuthenticatorLine.Header("", "未分组", 1, false),
-            AuthenticatorLine.Code(row("b", null)),
-        )
-        val moved = shiftAuthenticatorLine(lines, "b", 1)
-        val drop = groupDrop(moved, "b", null)
-        assertTrue(drop is GroupDrop.Move)
-        assertEquals("work", (drop as GroupDrop.Move).groupId)
-        val same = groupDrop(lines, "a", "work")
-        assertEquals(GroupDrop.Reorder(0), same)
+    fun `dragging reorders the visible list and keeps group ids`() {
+        val rows = listOf(row("a", "work"), row("b", null), row("c", "work"))
+        val moved = shiftAuthenticatorRows(rows, "c", 0)
+        assertEquals(listOf("c", "a", "b"), moved.map { it.id })
+        assertEquals(listOf("work", "work", null), moved.map { it.groupId })
+        assertEquals(rows, shiftAuthenticatorRows(rows, "a", 0))
     }
 
     @Test

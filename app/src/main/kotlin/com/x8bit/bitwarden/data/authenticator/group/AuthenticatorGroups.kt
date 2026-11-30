@@ -40,14 +40,13 @@ data class AuthenticatorGroupRecord(
 )
 
 /**
- * One section of the list. An empty [id] is 未分组. [title] is empty when the list is flat.
+ * One chip under the search field. A null [id] is 全部. An empty [id] is 未分组.
+ * [name] is the catalog name for a named group and blank for 全部 and 未分组.
  */
-data class AuthenticatorSection(
-    val id: String,
-    val title: String,
-    val entries: List<AuthenticatorEntryView>,
-    val collapsed: Boolean,
-    val ungrouped: Boolean,
+data class AuthenticatorFilterChip(
+    val id: String?,
+    val name: String,
+    val count: Int,
 )
 
 /**
@@ -155,50 +154,49 @@ fun reorderGroupRecords(
 }
 
 /**
- * Named groups in catalog order, then 未分组. No named groups means one flat list.
- * Search expands everything and drops empty sections.
+ * Chips for the list. Empty when there are no named groups, so the list stays flat.
+ * Empty named groups stay in the row with a count of 0. 未分组 is last.
  */
-fun authenticatorSections(
+fun authenticatorFilterChips(
     entries: List<AuthenticatorEntryView>,
     groups: List<AuthenticatorGroupRecord>,
-    collapsedIds: Set<String>,
-    searching: Boolean,
-): List<AuthenticatorSection> {
-    val visible = entries.filter { !isGroupCatalog(it) }
-    if (groups.isEmpty()) {
-        return listOf(
-            AuthenticatorSection(
-                id = "",
-                title = "",
-                entries = visible,
-                collapsed = false,
-                ungrouped = true,
-            ),
-        )
-    }
-    val buckets = groups.associate { it.id to ArrayList<AuthenticatorEntryView>() }
-    val loose = ArrayList<AuthenticatorEntryView>()
+): List<AuthenticatorFilterChip> {
+    if (groups.isEmpty()) return emptyList()
+    val visible = entries.filter { it.deletedAt == null && !isGroupCatalog(it) }
+    val counts = HashMap<String, Int>()
+    var loose = 0
     for (entry in visible) {
         val id = groupIdOf(entry, groups)
-        val bucket = id?.let { buckets[it] }
-        if (bucket != null) bucket.add(entry) else loose.add(entry)
+        if (id == null) {
+            loose += 1
+        } else {
+            counts[id] = (counts[id] ?: 0) + 1
+        }
     }
-    val sections = groups.map { group ->
-        AuthenticatorSection(
-            id = group.id,
-            title = group.name,
-            entries = buckets[group.id].orEmpty(),
-            collapsed = !searching && group.id in collapsedIds,
-            ungrouped = false,
-        )
-    } + AuthenticatorSection(
-        id = "",
-        title = UNGROUPED_TITLE,
-        entries = loose,
-        collapsed = !searching && "" in collapsedIds,
-        ungrouped = true,
-    )
-    return if (searching) sections.filter { it.entries.isNotEmpty() } else sections
+    return buildList {
+        add(AuthenticatorFilterChip(id = null, name = "", count = visible.size))
+        groups.forEach { group ->
+            add(AuthenticatorFilterChip(group.id, group.name, counts[group.id] ?: 0))
+        }
+        add(AuthenticatorFilterChip(id = "", name = "", count = loose))
+    }
+}
+
+/**
+ * Entries for the selected chip. Null [selectedId] is 全部. An empty id is 未分组.
+ * With no named groups every code stays in the flat list.
+ */
+fun entriesForFilter(
+    entries: List<AuthenticatorEntryView>,
+    groups: List<AuthenticatorGroupRecord>,
+    selectedId: String?,
+): List<AuthenticatorEntryView> {
+    val visible = entries.filter { !isGroupCatalog(it) }
+    if (groups.isEmpty() || selectedId == null) return visible
+    return visible.filter { entry ->
+        val id = groupIdOf(entry, groups)
+        if (selectedId.isEmpty()) id == null else id == selectedId
+    }
 }
 
 private fun parseGroupRecords(

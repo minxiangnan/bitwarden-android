@@ -1,61 +1,118 @@
 package com.x8bit.bitwarden.ui.authenticator
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.platform.theme.BitwardenTheme
+import com.x8bit.bitwarden.data.authenticator.group.AuthenticatorFilterChip
+
+private const val EMPTY_CHIP_ALPHA = 0.45f
 
 /**
- * Group title above a block of codes. Tap collapses the block on this device.
+ * Horizontal group chips. Selected is a terracotta fill. The others are outlined.
+ * An empty group stays in the row and is drawn lighter.
  */
 @Composable
-internal fun AuthenticatorGroupHeader(
-    title: String,
-    count: Int,
-    collapsed: Boolean,
-    onClick: () -> Unit,
+internal fun AuthenticatorFilterChips(
+    chips: List<AuthenticatorFilterChip>,
+    selectedId: String?,
+    onSelect: (String?) -> Unit,
+    onEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (chips.isEmpty()) return
     Row(
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-            .testTag("AuthenticatorGroupHeader"),
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .testTag("AuthenticatorFilterChips"),
     ) {
-        Text(
-            text = if (collapsed) "▸" else "▾",
-            color = BitwardenTheme.colorScheme.icon.secondary,
-            style = BitwardenTheme.typography.labelLarge,
-        )
-        Text(
-            text = title,
-            color = BitwardenTheme.colorScheme.text.primary,
-            style = BitwardenTheme.typography.titleSmall,
-            modifier = Modifier.padding(start = 8.dp),
-        )
-        Text(
-            text = count.toString(),
-            color = BitwardenTheme.colorScheme.text.secondary,
-            style = BitwardenTheme.typography.bodySmall,
-            modifier = Modifier.padding(start = 8.dp),
+        chips.forEach { chip ->
+            FilterChip(
+                label = "${chipTitle(chip)} ${chip.count}",
+                selected = chip.id == selectedId,
+                faded = chip.count == 0 && chip.id != null && chip.id != selectedId,
+                onClick = { onSelect(chip.id) },
+                tag = "AuthenticatorFilterChip-${chip.id ?: "all"}",
+            )
+        }
+        FilterChip(
+            label = stringResource(BitwardenString.zh_authenticator_chip_edit),
+            selected = false,
+            faded = false,
+            onClick = onEdit,
+            tag = "AuthenticatorGroupEdit",
         )
     }
+}
+
+@Composable
+private fun chipTitle(chip: AuthenticatorFilterChip): String = when (chip.id) {
+    null -> stringResource(BitwardenString.zh_authenticator_filter_all)
+    "" -> stringResource(BitwardenString.zh_authenticator_ungrouped)
+    else -> chip.name
+}
+
+@Composable
+private fun FilterChip(
+    label: String,
+    selected: Boolean,
+    faded: Boolean,
+    onClick: () -> Unit,
+    tag: String,
+) {
+    val shape = RoundedCornerShape(20.dp)
+    val background = if (selected) {
+        BitwardenTheme.colorScheme.filledButton.background
+    } else {
+        BitwardenTheme.colorScheme.background.secondary
+    }
+    val foreground = if (selected) {
+        BitwardenTheme.colorScheme.filledButton.foreground
+    } else {
+        BitwardenTheme.colorScheme.text.primary
+    }
+    val outline = if (selected) {
+        Modifier
+    } else {
+        Modifier.border(1.dp, BitwardenTheme.colorScheme.stroke.border, shape)
+    }
+    Text(
+        text = label,
+        color = foreground,
+        style = BitwardenTheme.typography.labelLarge,
+        modifier = Modifier
+            .alpha(if (faded) EMPTY_CHIP_ALPHA else 1f)
+            .clip(shape)
+            .then(outline)
+            .background(background)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .testTag(tag),
+    )
 }
 
 /**
@@ -109,75 +166,19 @@ private fun GroupChoice(label: String, onClick: () -> Unit) {
 }
 
 /**
- * Moves a code toward [targetIndex]. Landing on a header puts the code under it.
+ * Moves [movedId] to [targetIndex] in the flat visible list.
  */
-internal fun shiftAuthenticatorLine(
-    lines: List<AuthenticatorLine>,
+internal fun shiftAuthenticatorRows(
+    rows: List<AuthenticatorRow>,
     movedId: String,
     targetIndex: Int,
-): List<AuthenticatorLine> {
-    val from = lines.indexOfFirst { it is AuthenticatorLine.Code && it.row.id == movedId }
-    if (from < 0 || targetIndex !in lines.indices || targetIndex == from) return lines
-    val moving = lines[from]
-    val rest = lines.toMutableList()
+): List<AuthenticatorRow> {
+    val from = rows.indexOfFirst { it.id == movedId }
+    if (from < 0 || targetIndex !in rows.indices || targetIndex == from) return rows
+    val moving = rows[from]
+    val rest = rows.toMutableList()
     rest.removeAt(from)
-    var insert = if (targetIndex > from) targetIndex - 1 else targetIndex
-    if (rest.getOrNull(insert) is AuthenticatorLine.Header) insert += 1
+    val insert = if (targetIndex > from) targetIndex - 1 else targetIndex
     rest.add(insert.coerceAtMost(rest.size), moving)
     return rest
-}
-
-/**
- * Where a dragged code should be saved.
- */
-internal sealed class GroupDrop {
-    /**
-     * Same group, new index among that group's codes.
-     */
-    data class Reorder(val toIndex: Int) : GroupDrop()
-
-    /**
-     * Another group. Null [groupId] is 未分组.
-     */
-    data class Move(val groupId: String?, val toIndex: Int) : GroupDrop()
-}
-
-/**
- * Reads the section above [movedId] after a drag.
- */
-internal fun groupDrop(
-    lines: List<AuthenticatorLine>,
-    movedId: String,
-    originGroupId: String?,
-): GroupDrop? {
-    val walked = lines.fold(GroupWalk()) { walk, line ->
-        if (walk.drop != null) {
-            walk
-        } else {
-            walk.step(line, movedId, originGroupId)
-        }
-    }
-    return walked.drop
-}
-
-private data class GroupWalk(
-    val seenHeader: Boolean = false,
-    val section: String? = null,
-    val index: Int = 0,
-    val drop: GroupDrop? = null,
-) {
-    fun step(line: AuthenticatorLine, movedId: String, originGroupId: String?): GroupWalk {
-        if (line is AuthenticatorLine.Header) {
-            return copy(seenHeader = true, section = line.sectionId.ifEmpty { null }, index = 0)
-        }
-        val code = line as AuthenticatorLine.Code
-        if (code.row.id != movedId) return copy(index = index + 1)
-        val group = if (seenHeader) section else originGroupId
-        val placed = if (group == originGroupId) {
-            GroupDrop.Reorder(index)
-        } else {
-            GroupDrop.Move(group, index)
-        }
-        return copy(drop = placed)
-    }
 }

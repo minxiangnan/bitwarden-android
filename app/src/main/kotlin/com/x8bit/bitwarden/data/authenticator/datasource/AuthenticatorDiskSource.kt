@@ -45,25 +45,30 @@ class AuthenticatorDiskSource @Inject constructor(
     }
 
     /**
-     * Group ids collapsed on this device. An empty string is 未分组.
+     * Selected group chip on this device. Null is 全部. An empty string is 未分组.
+     * Nothing is uploaded.
      */
-    fun readCollapsed(userId: String): List<String> =
-        preferences.getString(collapsedKey(userId), null)
-            ?.split('\n')
-            .orEmpty()
+    fun readSelectedGroup(userId: String): String? =
+        if (!preferences.contains(selectedKey(userId))) {
+            null
+        } else {
+            preferences.getString(selectedKey(userId), "")
+        }
 
     /**
-     * Stores collapsed group ids for this device only.
+     * Stores the selected group chip. Null clears it back to 全部.
      */
-    fun writeCollapsed(userId: String, ids: List<String>) {
-        preferences.edit { putString(collapsedKey(userId), ids.joinToString("\n")) }
+    fun writeSelectedGroup(userId: String, id: String?) {
+        preferences.edit {
+            if (id == null) remove(selectedKey(userId)) else putString(selectedKey(userId), id)
+        }
     }
 
     private fun cacheKey(userId: String): String = "cache_$userId"
 
     private fun recentKey(userId: String): String = "recent_$userId"
 
-    private fun collapsedKey(userId: String): String = "collapsed_$userId"
+    private fun selectedKey(userId: String): String = "selected_$userId"
 
     private companion object {
         const val PREFS: String = "zh_authenticator"

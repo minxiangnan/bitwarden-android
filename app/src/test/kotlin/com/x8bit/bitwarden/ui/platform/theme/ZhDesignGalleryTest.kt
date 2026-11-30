@@ -40,9 +40,10 @@ import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.platform.theme.BitwardenTheme
 import com.bitwarden.ui.util.asText
+import com.x8bit.bitwarden.data.authenticator.group.AuthenticatorFilterChip
 import com.x8bit.bitwarden.ui.authenticator.AuthenticatorCard
-import com.x8bit.bitwarden.ui.authenticator.AuthenticatorGroupHeader
 import com.x8bit.bitwarden.ui.authenticator.AuthenticatorCopyBubble
+import com.x8bit.bitwarden.ui.authenticator.AuthenticatorFilterChips
 import com.x8bit.bitwarden.ui.authenticator.AuthenticatorRow
 import com.x8bit.bitwarden.ui.platform.base.BitwardenComposeTest
 import com.x8bit.bitwarden.ui.platform.components.listitem.BitwardenListItem
@@ -270,19 +271,18 @@ private fun AuthenticatorGallery() {
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth(),
         )
-        AuthenticatorGroupHeader(
-            title = "工作",
-            count = 2,
-            collapsed = false,
-            onClick = {},
+        AuthenticatorFilterChips(
+            chips = listOf(
+                AuthenticatorFilterChip(null, "", 3),
+                AuthenticatorFilterChip("work", "工作", 2),
+                AuthenticatorFilterChip("empty", "空组", 0),
+                AuthenticatorFilterChip("", "", 1),
+            ),
+            selectedId = null,
+            onSelect = {},
+            onEdit = {},
         )
         AuthenticatorGroup()
-        AuthenticatorGroupHeader(
-            title = "未分组",
-            count = 1,
-            collapsed = false,
-            onClick = {},
-        )
         Column(
             modifier = Modifier
                 .padding(horizontal = 16.dp, vertical = 8.dp)

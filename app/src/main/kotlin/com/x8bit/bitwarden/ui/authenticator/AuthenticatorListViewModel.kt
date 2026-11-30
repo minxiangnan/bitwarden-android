@@ -2,10 +2,12 @@ package com.x8bit.bitwarden.ui.authenticator
 
 import androidx.lifecycle.viewModelScope
 import com.bitwarden.ui.platform.base.BaseViewModel
-import com.x8bit.bitwarden.data.authenticator.group.AuthenticatorSection
-import com.x8bit.bitwarden.data.authenticator.group.authenticatorSections
+import com.x8bit.bitwarden.data.authenticator.group.AuthenticatorFilterChip
+import com.x8bit.bitwarden.data.authenticator.group.AuthenticatorGroupRecord
+import com.x8bit.bitwarden.data.authenticator.group.authenticatorFilterChips
+import com.x8bit.bitwarden.data.authenticator.group.entriesForFilter
+import com.x8bit.bitwarden.data.authenticator.group.groupIdOf
 import com.x8bit.bitwarden.data.authenticator.group.isGroupCatalog
-import com.x8bit.bitwarden.data.authenticator.group.notesExtrasWithGroup
 import com.x8bit.bitwarden.data.authenticator.group.readGroupCatalog
 import com.x8bit.bitwarden.data.authenticator.match.AuthenticatorSort
 import com.x8bit.bitwarden.data.authenticator.match.filterAuthenticatorEntries
@@ -13,7 +15,6 @@ import com.x8bit.bitwarden.data.authenticator.model.AuthenticatorEntryView
 import com.x8bit.bitwarden.data.authenticator.model.AuthenticatorKind
 import com.x8bit.bitwarden.data.authenticator.order.TotpOrderSlot
 import com.x8bit.bitwarden.data.authenticator.order.ordersAfterMove
-import com.x8bit.bitwarden.data.authenticator.order.ordersForInsert
 import com.x8bit.bitwarden.data.authenticator.otp.currentCode
 import com.x8bit.bitwarden.data.authenticator.otp.formatAuthenticatorCode
 import com.x8bit.bitwarden.data.authenticator.otp.entryKind
@@ -45,7 +46,10 @@ class AuthenticatorListViewModel @AssistedInject constructor(
     private val clipboardManager: BitwardenClipboardManager,
     private val clock: Clock,
 ) : BaseViewModel<AuthenticatorListState, AuthenticatorListEvent, AuthenticatorListAction>(
-    initialState = AuthenticatorListState(isTrash = trash),
+    initialState = AuthenticatorListState(
+        isTrash = trash,
+        selectedGroupId = repository.readSelectedGroup(),
+    ),
 ) {
     /**
      * Creates a list or trash view model.
@@ -69,7 +73,7 @@ class AuthenticatorListViewModel @AssistedInject constructor(
      */
     fun applySnapshot(incoming: AuthenticatorSnapshot) {
         snapshot = incoming
-        collapsed = repository.readCollapsed()
+        mutableStateFlow.update { it.copy(selectedGroupId = repository.readSelectedGroup()) }
         rebuild(finishedRefresh = true)
     }
 
@@ -108,11 +112,7 @@ class AuthenticatorListViewModel @AssistedInject constructor(
                     rebuild()
                 }
             }
-            is AuthenticatorListAction.MoveTo -> moveWithinGroup(action.id, action.toIndex)
-            is AuthenticatorListAction.PlaceInGroup -> {
-                placeInGroup(action.id, action.groupId, action.toIndex)
-            }
-            is AuthenticatorListAction.ToggleCollapsed -> toggleCollapsed(action.sectionId)
+            is AuthenticatorListAction.MoveTo -> moveWithinVisible(action.id, action.toIndex)
             is AuthenticatorListAction.ShowAssign -> {
                 mutableStateFlow.update {
                     it.copy(
@@ -130,7 +130,8 @@ class AuthenticatorListViewModel @AssistedInject constructor(
                 }
             }
             is AuthenticatorListAction.GroupSelected -> {
-                mutableStateFlow.update { it.copy(group = action.group) }
+                repository.writeSelectedGroup(action.groupId)
+                mutableStateFlow.update { it.copy(selectedGroupId = action.groupId) }
                 rebuild()
             }
             is AuthenticatorListAction.CopyClick -> copy(action.id)
@@ -196,11 +197,10 @@ class AuthenticatorListViewModel @AssistedInject constructor(
 
     private var snapshot: AuthenticatorSnapshot = AuthenticatorSnapshot()
 
-    private var collapsed: Set<String> = emptySet()
-
     private fun rebuild(finishedRefresh: Boolean = false) {
         val now = clock.millis()
-        val named = readGroupCatalog(snapshot.entries).second
+        val named = if (trash) emptyList() else readGroupCatalog(snapshot.entries).second
+        val selected = selectedGroup(named)
         val source = if (trash) {
             snapshot.entries.filter { it.deletedAt != null && !isGroupCatalog(it) }
         } else {
@@ -209,33 +209,23 @@ class AuthenticatorListViewModel @AssistedInject constructor(
                 query = state.query,
                 favoritesOnly = false,
                 sort = AuthenticatorSort.MANUAL,
-                group = state.group,
+                group = null,
             )
         }
-        val sections = if (trash) {
-            authenticatorSections(source, emptyList(), emptySet(), searching = false)
-        } else {
-            authenticatorSections(
-                entries = source,
-                groups = named,
-                collapsedIds = collapsed,
-                searching = state.query.isNotBlank(),
-            )
-        }
-        val rows = sections.flatMap { section ->
-            section.entries.mapNotNull { entry ->
-                runCatching {
-                    entry.toRow(now, snapshot.mcpAliases[entry.id], section.id.ifEmpty { null })
-                }.getOrNull()
-            }
+        val shown = if (trash) source else entriesForFilter(source, named, selected)
+        val rows = shown.mapNotNull { entry ->
+            runCatching {
+                entry.toRow(now, snapshot.mcpAliases[entry.id], groupIdOf(entry, named))
+            }.getOrNull()
         }
         mutableStateFlow.update {
             it.copy(
                 status = snapshot.status,
                 message = snapshot.message,
                 editable = snapshot.editable,
-                rows = visibleRows(sections, rows),
-                lines = sectionLines(sections, rows),
+                rows = rows,
+                chips = authenticatorFilterChips(snapshot.entries, named),
+                selectedGroupId = if (named.isEmpty()) it.selectedGroupId else selected,
                 groupChoices = named.map { group -> group.id to group.name },
                 recentIds = snapshot.recentIds,
                 refreshing = if (finishedRefresh) false else it.refreshing,
@@ -245,42 +235,33 @@ class AuthenticatorListViewModel @AssistedInject constructor(
         }
     }
 
-    private fun sectionLines(
-        sections: List<AuthenticatorSection>,
-        rows: List<AuthenticatorRow>,
-    ): List<AuthenticatorLine> = sections.flatMap { section ->
-        val sectionRows = rows.filter { row -> section.entries.any { it.id == row.id } }
-        val header = if (section.title.isNotEmpty()) {
-            listOf(
-                AuthenticatorLine.Header(
-                    sectionId = section.id,
-                    title = section.title,
-                    count = section.entries.size,
-                    collapsed = section.collapsed,
-                ),
-            )
-        } else {
-            emptyList()
-        }
-        val visible = if (section.collapsed) emptyList() else sectionRows
-        header + visible.map { AuthenticatorLine.Code(it) }
+    /**
+     * Null is 全部. An empty string is 未分组. A deleted group falls back to 全部.
+     */
+    private fun selectedGroup(groups: List<AuthenticatorGroupRecord>): String? {
+        val selected = state.selectedGroupId
+        if (groups.isEmpty() || selected == null) return null
+        if (selected.isEmpty()) return selected
+        if (groups.any { it.id == selected }) return selected
+        repository.writeSelectedGroup(null)
+        return null
     }
 
-    private fun visibleRows(
-        sections: List<AuthenticatorSection>,
-        rows: List<AuthenticatorRow>,
-    ): List<AuthenticatorRow> = rows.filter { row ->
-        sections.any { section ->
-            !section.collapsed && section.entries.any { entry -> entry.id == row.id }
-        }
-    }
-
-    private fun moveWithinGroup(id: String, toIndex: Int) {
+    private fun moveWithinVisible(id: String, toIndex: Int) {
         if (trash || state.query.isNotBlank()) return
-        val section = liveSections().firstOrNull { section ->
-            section.entries.any { it.id == id }
-        } ?: return
-        val slots = section.entries.map { TotpOrderSlot(it.id, it.order, it.name) }
+        val named = readGroupCatalog(snapshot.entries).second
+        val visible = entriesForFilter(
+            entries = filterAuthenticatorEntries(
+                entries = snapshot.entries.filter { !isGroupCatalog(it) },
+                query = "",
+                favoritesOnly = false,
+                sort = AuthenticatorSort.MANUAL,
+                group = null,
+            ),
+            groups = named,
+            selectedId = selectedGroup(named),
+        )
+        val slots = visible.map { TotpOrderSlot(it.id, it.order, it.name) }
         val orders = ordersAfterMove(slots, id, toIndex)
         if (orders.isEmpty()) return
         applyLocalOrders(orders)
@@ -291,63 +272,12 @@ class AuthenticatorListViewModel @AssistedInject constructor(
         }
     }
 
-    private fun placeInGroup(id: String, groupId: String?, toIndex: Int) {
-        if (trash || state.query.isNotBlank()) return
-        val moved = snapshot.entries.firstOrNull { it.id == id } ?: return
-        val destination = liveSections()
-            .firstOrNull { it.id == groupId.orEmpty() }
-            ?.entries
-            .orEmpty()
-            .filter { it.id != id }
-        val orders = ordersForInsert(
-            destination.map { TotpOrderSlot(it.id, it.order, it.name) },
-            TotpOrderSlot(moved.id, moved.order, moved.name),
-            toIndex,
-        )
-        snapshot = snapshot.copy(
-            entries = snapshot.entries.map { entry ->
-                when (entry.id) {
-                    id -> entry.copy(
-                        order = orders[id] ?: entry.order,
-                        extras = notesExtrasWithGroup(entry.extras, groupId),
-                    )
-                    else -> orders[entry.id]?.let { entry.copy(order = it) } ?: entry
-                }
-            },
-        )
-        rebuild()
-        viewModelScope.launch {
-            repository.placeInGroup(id, groupId, orders).onFailure { error ->
-                sendAction(AuthenticatorListAction.ShowMessage(error.message ?: "没有保存分组"))
-            }
-        }
-    }
-
-    private fun liveSections() = authenticatorSections(
-        entries = filterAuthenticatorEntries(
-            entries = snapshot.entries.filter { !isGroupCatalog(it) },
-            query = "",
-            favoritesOnly = false,
-            sort = AuthenticatorSort.MANUAL,
-            group = null,
-        ),
-        groups = readGroupCatalog(snapshot.entries).second,
-        collapsedIds = emptySet(),
-        searching = false,
-    )
-
     private fun applyLocalOrders(orders: Map<String, String>) {
         snapshot = snapshot.copy(
             entries = snapshot.entries.map { entry ->
                 orders[entry.id]?.let { entry.copy(order = it) } ?: entry
             },
         )
-        rebuild()
-    }
-
-    private fun toggleCollapsed(sectionId: String) {
-        collapsed = if (sectionId in collapsed) collapsed - sectionId else collapsed + sectionId
-        repository.writeCollapsed(collapsed)
         rebuild()
     }
 
@@ -460,14 +390,13 @@ data class AuthenticatorListState(
     val isTrash: Boolean = false,
     val query: String = "",
     val sort: AuthenticatorSort = AuthenticatorSort.MANUAL,
-    val group: String? = null,
+    val selectedGroupId: String? = null,
     val status: AuthenticatorSyncStatus = AuthenticatorSyncStatus.LOADING,
     val message: String? = null,
     val editable: Boolean = false,
     val rows: List<AuthenticatorRow> = emptyList(),
-    val lines: List<AuthenticatorLine> = emptyList(),
+    val chips: List<AuthenticatorFilterChip> = emptyList(),
     val groupChoices: List<Pair<String, String>> = emptyList(),
-    val groups: List<String> = emptyList(),
     val recentIds: List<String> = emptyList(),
     val refreshing: Boolean = false,
     val syncedAtMillis: Long? = null,
@@ -502,26 +431,6 @@ data class AuthenticatorListState(
 }
 
 /**
- * One row in the authenticator list, either a group header or a code.
- */
-sealed class AuthenticatorLine {
-    /**
-     * A collapsible group. An empty [sectionId] is 未分组.
-     */
-    data class Header(
-        val sectionId: String,
-        val title: String,
-        val count: Int,
-        val collapsed: Boolean,
-    ) : AuthenticatorLine()
-
-    /**
-     * A verification code.
-     */
-    data class Code(val row: AuthenticatorRow) : AuthenticatorLine()
-}
-
-/**
  * List events.
  */
 sealed class AuthenticatorListEvent {
@@ -546,23 +455,10 @@ sealed class AuthenticatorListAction {
     data class SortSelected(val sort: AuthenticatorSort) : AuthenticatorListAction()
 
     /**
-     * Moves [id] to [toIndex] in the custom order. Ignored while searching.
+     * Moves [id] to [toIndex] in the visible list. Ignored while searching.
+     * 全部 uses every code. A group chip uses only that group's neighbors.
      */
     data class MoveTo(val id: String, val toIndex: Int) : AuthenticatorListAction()
-
-    /**
-     * Moves [id] into [groupId] (null is 未分组) at [toIndex] inside that group.
-     */
-    data class PlaceInGroup(
-        val id: String,
-        val groupId: String?,
-        val toIndex: Int,
-    ) : AuthenticatorListAction()
-
-    /**
-     * Collapses or expands one section on this device.
-     */
-    data class ToggleCollapsed(val sectionId: String) : AuthenticatorListAction()
 
     /**
      * Stores [groupId] on the entry. Null clears it.
@@ -575,9 +471,9 @@ sealed class AuthenticatorListAction {
     data class ShowAssign(val id: String, val name: String) : AuthenticatorListAction()
 
     /**
-     * Group filter changed. Null shows every group.
+     * Group chip changed. Null is 全部. An empty string is 未分组.
      */
-    data class GroupSelected(val group: String?) : AuthenticatorListAction()
+    data class GroupSelected(val groupId: String?) : AuthenticatorListAction()
 
     /**
      * Copy the code for [id].
