@@ -128,10 +128,13 @@ sealed class FlagKey<out T : Any> {
     /**
      * Data object holding the feature flag key for new vault item types
      * (Bank Account, Driver's License, Passport).
+     *
+     * Defaults to on so a server that does not send the flag, such as Vaultwarden, still
+     * offers these types. A server that sends false hides them.
      */
     data object NewItemTypes : FlagKey<Boolean>() {
         override val keyName: String = "pm-32009-new-item-types"
-        override val defaultValue: Boolean = false
+        override val defaultValue: Boolean = true
     }
 
     /**
