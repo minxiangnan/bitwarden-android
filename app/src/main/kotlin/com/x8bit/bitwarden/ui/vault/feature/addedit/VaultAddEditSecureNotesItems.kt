@@ -4,10 +4,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.bitwarden.ui.platform.base.util.standardHorizontalMargin
+import com.bitwarden.ui.platform.components.field.BitwardenPasswordField
 import com.bitwarden.ui.platform.components.field.BitwardenTextField
 import com.bitwarden.ui.platform.components.model.CardStyle
 import com.bitwarden.ui.platform.resource.BitwardenString
@@ -22,16 +29,45 @@ fun LazyListScope.vaultAddEditSecureNotesItems(
 ) {
     item {
         Spacer(modifier = Modifier.height(height = 8.dp))
-        BitwardenTextField(
-            singleLine = false,
-            label = stringResource(id = BitwardenString.notes),
-            value = commonState.notes,
-            onValueChange = commonTypeHandlers.onNotesTextChange,
-            textFieldTestTag = "ItemNotesEntry",
-            cardStyle = CardStyle.Full,
-            modifier = Modifier
-                .fillMaxWidth()
-                .standardHorizontalMargin(),
-        )
+        if (commonState.genericPassword) {
+            GenericPasswordContentField(
+                value = commonState.notes,
+                onValueChange = commonTypeHandlers.onNotesTextChange,
+            )
+        } else {
+            BitwardenTextField(
+                singleLine = false,
+                label = stringResource(id = BitwardenString.notes),
+                value = commonState.notes,
+                onValueChange = commonTypeHandlers.onNotesTextChange,
+                textFieldTestTag = "ItemNotesEntry",
+                cardStyle = CardStyle.Full,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .standardHorizontalMargin(),
+            )
+        }
     }
+}
+
+@Composable
+private fun GenericPasswordContentField(
+    value: String,
+    onValueChange: (String) -> Unit,
+) {
+    var visible by rememberSaveable { mutableStateOf(value = false) }
+    BitwardenPasswordField(
+        label = stringResource(id = BitwardenString.zh_generic_password_content),
+        value = value,
+        onValueChange = onValueChange,
+        showPassword = visible,
+        showPasswordChange = { visible = it },
+        singleLine = false,
+        keyboardType = KeyboardType.Text,
+        passwordFieldTestTag = "GenericPasswordEntry",
+        cardStyle = CardStyle.Full,
+        modifier = Modifier
+            .fillMaxWidth()
+            .standardHorizontalMargin(),
+    )
 }

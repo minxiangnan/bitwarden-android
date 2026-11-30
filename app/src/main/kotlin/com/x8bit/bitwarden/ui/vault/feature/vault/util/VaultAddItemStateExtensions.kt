@@ -21,6 +21,8 @@ import com.bitwarden.vault.SecureNoteType
 import com.bitwarden.vault.SecureNoteView
 import com.bitwarden.vault.SshKeyView
 import com.x8bit.bitwarden.ui.vault.feature.addedit.VaultAddEditState
+import com.x8bit.bitwarden.ui.vault.generic.joinGenericPassword
+import com.x8bit.bitwarden.ui.vault.generic.splitGenericPassword
 import com.x8bit.bitwarden.ui.vault.feature.addedit.model.UriItem
 import com.x8bit.bitwarden.ui.vault.model.VaultBankAccountType
 import com.x8bit.bitwarden.ui.vault.model.VaultCardBrand
@@ -74,7 +76,14 @@ fun VaultAddEditState.ViewState.Content.toCipherView(
 
         // Fields we always grab from the UI
         name = common.name,
-        notes = common.notes.orNullIfBlank(),
+        notes = if (common.genericPassword) {
+            joinGenericPassword(
+                text = common.notes,
+                extras = splitGenericPassword(common.originalCipher?.notes.orEmpty()).extras,
+            )
+        } else {
+            common.notes.orNullIfBlank()
+        },
         favorite = common.favorite,
         folderId = common.selectedFolderId,
         organizationId = common.selectedOwnerId,

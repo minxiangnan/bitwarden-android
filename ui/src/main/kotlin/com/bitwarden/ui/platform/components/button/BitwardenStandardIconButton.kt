@@ -43,8 +43,8 @@ fun BitwardenStandardIconButton(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     isEnabled: Boolean = true,
     isExternalLink: Boolean = false,
-    contentColor: Color = BitwardenTheme.colorScheme.icon.primary,
-    focusColor: Color = BitwardenTheme.colorScheme.stroke.border,
+    contentColor: Color = BitwardenTheme.colorScheme.text.primary,
+    focusColor: Color = BitwardenTheme.colorScheme.filledButton.background,
 ) {
     BitwardenStandardIconButton(
         painter = rememberVectorPainter(id = vectorIconRes),
@@ -82,8 +82,8 @@ fun BitwardenStandardIconButton(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     isEnabled: Boolean = true,
     isExternalLink: Boolean = false,
-    contentColor: Color = BitwardenTheme.colorScheme.icon.primary,
-    focusColor: Color = BitwardenTheme.colorScheme.stroke.border,
+    contentColor: Color = BitwardenTheme.colorScheme.text.primary,
+    focusColor: Color = BitwardenTheme.colorScheme.filledButton.background,
 ) {
     val formattedContentDescription = if (isExternalLink) {
         stringResource(

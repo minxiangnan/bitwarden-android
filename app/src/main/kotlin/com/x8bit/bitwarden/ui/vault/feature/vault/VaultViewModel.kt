@@ -615,6 +615,15 @@ class VaultViewModel @Inject constructor(
                     }
             }
 
+            CreateVaultItemType.GENERIC_PASSWORD -> {
+                sendEvent(
+                    VaultEvent.NavigateToAddItemScreen(
+                        type = VaultItemCipherType.SECURE_NOTE,
+                        genericPassword = true,
+                    ),
+                )
+            }
+
             CreateVaultItemType.FOLDER -> {
                 sendEvent(
                     VaultEvent.NavigateToAddFolder,
@@ -928,9 +937,11 @@ class VaultViewModel @Inject constructor(
 
     private fun handleCopyNoteClick(action: ListingItemOverflowAction.VaultAction.CopyNoteClick) {
         viewModelScope.launch {
-            getCipherForCopyOrNull(action.cipherId)?.let {
+            getCipherForCopyOrNull(action.cipherId)?.let { cipher ->
+                val notes = cipher.notes.orEmpty()
+                val split = com.x8bit.bitwarden.ui.vault.generic.splitGenericPassword(notes)
                 clipboardManager.setText(
-                    text = it.notes.orEmpty(),
+                    text = if (split.isGeneric) split.text else notes,
                     toastDescriptorOverride = BitwardenString.notes.asText(),
                 )
             }
@@ -2644,6 +2655,7 @@ sealed class VaultEvent {
      */
     data class NavigateToAddItemScreen(
         val type: VaultItemCipherType,
+        val genericPassword: Boolean = false,
     ) : VaultEvent()
 
     /**

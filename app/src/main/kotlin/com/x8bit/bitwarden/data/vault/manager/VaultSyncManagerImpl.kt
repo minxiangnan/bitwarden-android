@@ -38,6 +38,7 @@ import com.x8bit.bitwarden.data.vault.repository.model.VaultData
 import com.x8bit.bitwarden.data.vault.repository.util.sortAlphabetically
 import com.x8bit.bitwarden.data.vault.repository.util.sortAlphabeticallyByTypeAndOrganization
 import com.x8bit.bitwarden.data.vault.repository.util.toDomainsData
+import com.x8bit.bitwarden.ui.vault.generic.indexGenericPasswords
 import com.x8bit.bitwarden.data.vault.repository.util.toEncryptedSdkCipherList
 import com.x8bit.bitwarden.data.vault.repository.util.toEncryptedSdkCollectionList
 import com.x8bit.bitwarden.data.vault.repository.util.toEncryptedSdkFolderList
@@ -462,6 +463,9 @@ internal class VaultSyncManagerImpl(
             .onStart { mutableDecryptCipherListResultFlow.updateToPendingOrLoading() }
             .map {
                 vaultLockManager.waitUntilUnlocked(userId = userId)
+                indexGenericPasswords(ciphers = it) { cipher ->
+                    vaultSdkSource.decryptCipher(userId = userId, cipher = cipher).getOrNull()
+                }
                 vaultSdkSource
                     .decryptCipherListWithFailures(
                         userId = userId,

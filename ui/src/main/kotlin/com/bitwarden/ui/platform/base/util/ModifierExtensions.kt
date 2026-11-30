@@ -9,6 +9,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -281,15 +282,16 @@ fun Modifier.endDivider(
 fun Modifier.interactiveBorder(
     interactionSource: MutableInteractionSource,
     shape: Shape,
-    color: Color = BitwardenTheme.colorScheme.stroke.border,
+    color: Color = BitwardenTheme.colorScheme.filledButton.background,
     width: Dp = 2.dp,
     inset: Dp = 0.dp,
     isEnabled: Boolean = true,
 ): Modifier = if (isEnabled) {
-    val isFocused by interactionSource.collectIsFocusedByKeyboardAsState()
+    val isKeyboardFocused by interactionSource.collectIsFocusedByKeyboardAsState()
+    val isFocused by interactionSource.collectIsFocusedAsState()
     val isHovered by interactionSource.collectIsHoveredAsState()
     val animatedAlpha by animateFloatAsState(
-        targetValue = if (isFocused || isHovered) 1f else 0f,
+        targetValue = if (isKeyboardFocused || isFocused || isHovered) 1f else 0f,
         animationSpec = focusAnimationSpec(),
         label = "InteractiveBorderAlpha",
     )
@@ -456,6 +458,7 @@ fun Modifier.cardStyle(
     containerColor: Color = BitwardenTheme.colorScheme.background.secondary,
     indicationColor: Color = BitwardenTheme.colorScheme.background.pressed,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    restingBorder: Boolean = false,
 ): Modifier =
     this.cardStyle(
         cardStyle = cardStyle,
@@ -469,6 +472,7 @@ fun Modifier.cardStyle(
         containerColor = containerColor,
         indicationColor = indicationColor,
         interactionSource = interactionSource,
+        restingBorder = restingBorder,
     )
 
 /**
@@ -489,6 +493,7 @@ fun Modifier.cardStyle(
     containerColor: Color = BitwardenTheme.colorScheme.background.secondary,
     indicationColor: Color = BitwardenTheme.colorScheme.background.pressed,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    restingBorder: Boolean = false,
 ): Modifier =
     this.cardStyle(
         cardStyle = cardStyle,
@@ -504,6 +509,7 @@ fun Modifier.cardStyle(
         containerColor = containerColor,
         indicationColor = indicationColor,
         interactionSource = interactionSource,
+        restingBorder = restingBorder,
     )
 
 /**
@@ -521,12 +527,14 @@ fun Modifier.cardStyle(
     containerColor: Color = BitwardenTheme.colorScheme.background.secondary,
     indicationColor: Color = BitwardenTheme.colorScheme.background.pressed,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    restingBorder: Boolean = false,
 ): Modifier =
     this
         .cardBackground(
             cardStyle = cardStyle,
             color = containerColor,
             interactionSource = interactionSource,
+            restingBorder = restingBorder,
         )
         .nullableClickable(
             onClick = onClick,
@@ -550,6 +558,7 @@ fun Modifier.cardBackground(
     cardStyle: CardStyle?,
     color: Color = BitwardenTheme.colorScheme.background.secondary,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    restingBorder: Boolean = false,
 ): Modifier {
     cardStyle ?: return this
     val shape = if ("robolectric" == Build.FINGERPRINT) {
@@ -565,10 +574,30 @@ fun Modifier.cardBackground(
             CardStyle.Full -> BitwardenTheme.shapes.content
         }
     }
-    return this
-        .clip(shape = shape)
-        .background(color = color, shape = shape)
-        .interactiveBorder(interactionSource = interactionSource, shape = shape)
+    val restingColor = if (BitwardenTheme.colorScheme.isDarkTheme) {
+        Color(color = 0xFF8A7060)
+    } else {
+        BitwardenTheme.colorScheme.stroke.border
+    }
+    val withRest = if (restingBorder) {
+        this
+            .clip(shape = shape)
+            .background(color = color, shape = shape)
+            .insetBorder(
+                border = BorderStroke(width = 1.dp, color = restingColor),
+                shape = shape,
+            )
+    } else {
+        this
+            .clip(shape = shape)
+            .background(color = color, shape = shape)
+    }
+    return withRest
+        .interactiveBorder(
+            interactionSource = interactionSource,
+            shape = shape,
+            width = if (restingBorder) 1.5.dp else 2.dp,
+        )
         .bottomDivider(
             paddingStart = cardStyle.dividerPadding,
             enabled = cardStyle.hasDivider,

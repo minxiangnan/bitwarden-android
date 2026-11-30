@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,8 +12,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.bitwarden.ui.platform.base.util.standardHorizontalMargin
+import com.bitwarden.ui.platform.components.button.BitwardenStandardIconButton
+import com.bitwarden.ui.platform.components.field.BitwardenPasswordField
 import com.bitwarden.ui.platform.components.icon.model.IconData
+import com.bitwarden.ui.platform.components.model.CardStyle
+import com.bitwarden.ui.platform.resource.BitwardenDrawable
+import com.bitwarden.ui.platform.resource.BitwardenString
+import com.x8bit.bitwarden.ui.vault.generic.rememberCopyGenericPassword
 import com.x8bit.bitwarden.ui.vault.feature.item.component.itemHeader
 import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemAttachments
 import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemCustomFields
@@ -30,6 +41,8 @@ fun VaultItemSecureNoteContent(
     modifier: Modifier = Modifier,
 ) {
     var isExpanded by rememberSaveable { mutableStateOf(value = false) }
+    var showSecret by rememberSaveable { mutableStateOf(value = false) }
+    val copySecret = rememberCopyGenericPassword()
     LazyColumn(modifier = modifier.fillMaxWidth()) {
         item {
             Spacer(Modifier.height(height = 12.dp))
@@ -47,11 +60,22 @@ fun VaultItemSecureNoteContent(
             applyIconBackground = commonState.iconData is IconData.Local,
         )
 
-        vaultItemNotes(
-            notes = commonState.notes,
-            vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
-            showHeader = false,
-        )
+        if (commonState.genericPassword) {
+            item(key = "genericPassword") {
+                GenericPasswordViewField(
+                    value = commonState.notes.orEmpty(),
+                    visible = showSecret,
+                    onVisibleChange = { showSecret = it },
+                    onCopy = { copySecret(commonState.notes.orEmpty()) },
+                )
+            }
+        } else {
+            vaultItemNotes(
+                notes = commonState.notes,
+                vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
+                showHeader = false,
+            )
+        }
 
         vaultItemCustomFields(
             customFields = commonState.customFields,
@@ -75,4 +99,40 @@ fun VaultItemSecureNoteContent(
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
     }
+}
+
+@Composable
+private fun GenericPasswordViewField(
+    value: String,
+    visible: Boolean,
+    onVisibleChange: (Boolean) -> Unit,
+    onCopy: () -> Unit,
+) {
+    Spacer(modifier = Modifier.height(height = 8.dp))
+    BitwardenPasswordField(
+        label = stringResource(id = BitwardenString.zh_generic_password_content),
+        value = value,
+        onValueChange = {},
+        readOnly = true,
+        singleLine = false,
+        showPassword = visible,
+        showPasswordChange = onVisibleChange,
+        keyboardType = KeyboardType.Text,
+        passwordFieldTestTag = "GenericPasswordContent",
+        actions = {
+            BitwardenStandardIconButton(
+                vectorIconRes = BitwardenDrawable.ic_copy,
+                contentDescription = stringResource(
+                    id = BitwardenString.zh_generic_password_copy,
+                ),
+                onClick = onCopy,
+                modifier = Modifier.testTag(tag = "GenericPasswordCopy"),
+            )
+        },
+        cardStyle = CardStyle.Full,
+        modifier = Modifier
+            .fillMaxWidth()
+            .standardHorizontalMargin()
+            .padding(bottom = 8.dp),
+    )
 }

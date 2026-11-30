@@ -290,9 +290,12 @@ fun BitwardenTextField(
                     .onGloballyPositioned { widthPx = it.size.width }
                     .cardStyle(
                         cardStyle = cardStyle,
-                        paddingTop = 6.dp,
+                        paddingStart = 4.dp,
+                        paddingTop = 8.dp,
+                        paddingEnd = 4.dp,
                         paddingBottom = 0.dp,
                         interactionSource = interactionSource,
+                        restingBorder = true,
                     )
                     .fillMaxWidth(),
             ) {

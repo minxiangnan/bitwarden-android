@@ -64,6 +64,7 @@ import com.x8bit.bitwarden.ui.vault.feature.movetoorganization.navigateToVaultMo
 import com.x8bit.bitwarden.ui.vault.feature.movetoorganization.vaultMoveToOrganizationDestination
 import com.x8bit.bitwarden.ui.vault.feature.qrcodescan.navigateToQrCodeScanScreen
 import com.x8bit.bitwarden.ui.vault.feature.qrcodescan.vaultQrCodeScanDestination
+import com.x8bit.bitwarden.ui.vault.generic.CopiedBubbleHost
 
 /**
  * Add the vault unlocked section to the root navigation entries. The
@@ -74,12 +75,14 @@ fun EntryProviderScope<RootNavGraph>.vaultUnlockedGraph() {
         val navigationController = rememberNavigationController(
             routes = route.backStack.toTypedArray(),
         )
-        BitwardenNavDisplay(
-            navigationController = navigationController,
-            entryProvider = entryProvider {
-                vaultUnlockedDestinations(navigationController = navigationController)
-            },
-        )
+        CopiedBubbleHost {
+            BitwardenNavDisplay(
+                navigationController = navigationController,
+                entryProvider = entryProvider {
+                    vaultUnlockedDestinations(navigationController = navigationController)
+                },
+            )
+        }
     }
 }
 

@@ -18,10 +18,8 @@ import com.bitwarden.ui.platform.components.icon.model.IconData
 import com.bitwarden.ui.platform.components.snackbar.model.BitwardenSnackbarData
 import com.bitwarden.ui.platform.manager.snackbar.SnackbarRelayManager
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
-import com.bitwarden.ui.platform.resource.BitwardenPlurals
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.Text
-import com.bitwarden.ui.util.asPluralsText
 import com.bitwarden.ui.util.asText
 import com.bitwarden.ui.util.concat
 import com.bitwarden.vault.CipherView
@@ -639,9 +637,8 @@ class VaultItemViewModel @AssistedInject constructor(
 
     private fun handleCopyNotesClick() {
         onContent { content ->
-            val notes = content.common.notes.orEmpty()
             clipboardManager.setText(
-                text = notes,
+                text = content.common.notes.orEmpty(),
                 toastDescriptorOverride = BitwardenString.notes.asText(),
             )
         }
@@ -1461,19 +1458,32 @@ class VaultItemViewModel @AssistedInject constructor(
             }
 
             is BreachCountResult.Success -> {
+                if (result.breachCount > 0) {
+                    markPasswordExposed()
+                    return
+                }
                 VaultItemState.DialogState.Generic(
-                    message = if (result.breachCount > 0) {
-                        BitwardenPlurals.password_exposed.asPluralsText(
-                            quantity = result.breachCount,
-                            args = arrayOf(result.breachCount),
-                        )
-                    } else {
-                        BitwardenString.password_safe.asText()
-                    },
+                    message = BitwardenString.password_safe.asText(),
                 )
             }
         }
         updateDialogState(dialogState)
+    }
+
+    private fun markPasswordExposed() {
+        mutableStateFlow.update { state ->
+            val content = state.viewState as? VaultItemState.ViewState.Content
+                ?: return@update state
+            val login = content.type as? VaultItemState.ViewState.Content.ItemType.Login
+                ?: return@update state
+            val password = login.passwordData ?: return@update state
+            state.copy(
+                dialog = null,
+                viewState = content.copy(
+                    type = login.copy(passwordData = password.copy(exposed = true)),
+                ),
+            )
+        }
     }
 
     @Suppress("LongMethod")
@@ -1864,7 +1874,13 @@ data class VaultItemState(
             VaultItemCipherType.LOGIN -> BitwardenString.view_login.asText()
             VaultItemCipherType.CARD -> BitwardenString.view_card.asText()
             VaultItemCipherType.IDENTITY -> BitwardenString.view_identity.asText()
-            VaultItemCipherType.SECURE_NOTE -> BitwardenString.view_note.asText()
+            VaultItemCipherType.SECURE_NOTE -> {
+                if (viewState.asContentOrNull()?.common?.genericPassword == true) {
+                    BitwardenString.zh_generic_password.asText()
+                } else {
+                    BitwardenString.view_note.asText()
+                }
+            }
             VaultItemCipherType.SSH_KEY -> BitwardenString.view_ssh_key.asText()
             VaultItemCipherType.BANK_ACCOUNT -> BitwardenString.view_bank_account.asText()
             VaultItemCipherType.DRIVERS_LICENSE -> BitwardenString.view_license.asText()
@@ -2031,6 +2047,7 @@ data class VaultItemState(
                 val relatedLocations: ImmutableList<VaultItemLocation>,
                 val hasOrganizations: Boolean,
                 val isInAppUpgradeAvailable: Boolean,
+                val genericPassword: Boolean = false,
             ) : Parcelable {
 
                 /**
@@ -2163,6 +2180,7 @@ data class VaultItemState(
                         val password: String,
                         val isVisible: Boolean,
                         val canViewPassword: Boolean,
+                        val exposed: Boolean = false,
                     ) : Parcelable
 
                     /**

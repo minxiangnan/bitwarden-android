@@ -192,6 +192,7 @@ fun CoachMarkScope<AddEditItemCoachMark>.VaultAddEditContent(
             BitwardenTextSelectionButton(
                 label = stringResource(id = BitwardenString.my_folder),
                 selectedOption = state.common.selectedFolder?.name,
+                placeholder = stringResource(id = BitwardenString.no_folder),
                 onClick = {
                     // Clear any current focused item, such as an unrelated text field, so the
                     // soft keyboard is not animating away while the bottom sheet animates in.

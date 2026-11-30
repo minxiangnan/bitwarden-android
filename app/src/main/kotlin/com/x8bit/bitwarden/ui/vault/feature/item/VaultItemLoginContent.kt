@@ -54,6 +54,7 @@ fun VaultItemLoginContent(
     vaultCommonItemTypeHandlers: VaultCommonItemTypeHandlers,
     vaultLoginItemTypeHandlers: VaultLoginItemTypeHandlers,
     modifier: Modifier = Modifier,
+    onChangePasswordClick: () -> Unit = {},
 ) {
     var isExpanded by rememberSaveable { mutableStateOf(value = false) }
     LazyColumn(
@@ -113,6 +114,7 @@ fun VaultItemLoginContent(
                     onShowPasswordClick = vaultLoginItemTypeHandlers.onShowPasswordClick,
                     onCheckForBreachClick = vaultLoginItemTypeHandlers.onCheckForBreachClick,
                     onCopyPasswordClick = vaultLoginItemTypeHandlers.onCopyPasswordClick,
+                    onChangePasswordClick = onChangePasswordClick,
                     cardStyle = loginItemState
                         .username
                         ?.let { CardStyle.Bottom }
@@ -238,6 +240,7 @@ private fun PasswordField(
     onShowPasswordClick: (Boolean) -> Unit,
     onCheckForBreachClick: () -> Unit,
     onCopyPasswordClick: () -> Unit,
+    onChangePasswordClick: () -> Unit,
     cardStyle: CardStyle,
     modifier: Modifier = Modifier,
 ) {
@@ -260,6 +263,14 @@ private fun PasswordField(
             },
             supportingContentPadding = PaddingValues(),
             supportingContent = {
+                if (passwordData.exposed) {
+                    com.bitwarden.ui.platform.components.card.BitwardenWarningCallout(
+                        message = stringResource(id = BitwardenString.zh_password_at_risk),
+                        actionLabel = stringResource(id = BitwardenString.zh_change_now),
+                        onActionClick = onChangePasswordClick,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
                 BitwardenClickableText(
                     label = stringResource(id = BitwardenString.check_password_for_data_breaches),
                     style = BitwardenTheme.typography.labelMedium,

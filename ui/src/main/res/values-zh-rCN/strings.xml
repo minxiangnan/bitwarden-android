@@ -1468,6 +1468,12 @@
     <string name="zh_authenticator_assign_group">分组</string>
     <string name="zh_authenticator_move_to_group">移动到分组</string>
     <string name="zh_authenticator_leave_group">移出分组</string>
+    <string name="zh_generic_password">通用密码</string>
+    <string name="zh_generic_password_content">内容</string>
+    <string name="zh_generic_password_copy">复制全文</string>
+    <string name="zh_generic_password_copied">已复制</string>
+    <string name="zh_password_at_risk">存在风险的密码</string>
+    <string name="zh_change_now">立即更改</string>
     <string name="zh_authenticator_ungrouped">未分组</string>
     <string name="zh_authenticator_group_new">新分组名称</string>
     <string name="zh_authenticator_group_create">添加</string>

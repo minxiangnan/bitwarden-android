@@ -33,6 +33,11 @@ class CreateVaultItemTypeExtensionsTest {
                     actualResult,
                 )
 
+                CreateVaultItemType.GENERIC_PASSWORD -> assertEquals(
+                    VaultItemCipherType.SECURE_NOTE,
+                    actualResult,
+                )
+
                 CreateVaultItemType.SSH_KEY -> assertEquals(
                     VaultItemCipherType.SSH_KEY,
                     actualResult,
