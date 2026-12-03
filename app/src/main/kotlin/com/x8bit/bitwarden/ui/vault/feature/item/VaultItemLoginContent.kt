@@ -74,6 +74,7 @@ fun VaultItemLoginContent(
             isExpanded = isExpanded,
             onExpandClick = { isExpanded = !isExpanded },
             applyIconBackground = commonState.iconData is IconData.Local,
+            showSecondFactor = loginItemState.hasSecondFactor,
         )
         if (loginItemState.hasLoginCredentials) {
             item(key = "loginCredentialsHeader") {

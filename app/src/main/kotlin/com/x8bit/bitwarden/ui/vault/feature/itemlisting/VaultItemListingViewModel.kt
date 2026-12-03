@@ -42,6 +42,8 @@ import com.x8bit.bitwarden.data.auth.repository.model.LogoutReason
 import com.x8bit.bitwarden.data.auth.repository.model.UserState
 import com.x8bit.bitwarden.data.auth.repository.model.ValidatePasswordResult
 import com.x8bit.bitwarden.data.auth.repository.model.ValidatePinResult
+import com.x8bit.bitwarden.data.authenticator.link.linkedSecondFactorCipherIds
+import com.x8bit.bitwarden.data.authenticator.repository.AuthenticatorRepository
 import com.x8bit.bitwarden.data.autofill.accessibility.manager.AccessibilitySelectionManager
 import com.x8bit.bitwarden.data.autofill.manager.AutofillSelectionManager
 import com.x8bit.bitwarden.data.autofill.model.AutofillSelectionData
@@ -127,6 +129,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -166,6 +169,7 @@ class VaultItemListingViewModel @AssistedInject constructor(
     private val premiumStateManager: PremiumStateManager,
     snackbarRelayManager: SnackbarRelayManager<SnackbarRelay>,
     private val featureFlagManager: FeatureFlagManager,
+    authenticatorRepository: AuthenticatorRepository? = null,
 ) : BaseViewModel<VaultItemListingState, VaultItemListingEvent, VaultItemListingsAction>(
     initialState = run {
         val userState = authRepository.userStateFlow.value
@@ -223,7 +227,24 @@ class VaultItemListingViewModel @AssistedInject constructor(
         fun create(vaultItemListingType: VaultItemListingType): VaultItemListingViewModel
     }
 
+    private var linkedCipherIds: Set<String> = emptySet()
+
+    private fun applySecondFactorIds(ids: Set<String>) {
+        if (ids == linkedCipherIds) return
+        linkedCipherIds = ids
+        vaultRepository.vaultDataStateFlow.value.data?.let { vaultData ->
+            updateStateWithVaultData(vaultData, clearDialogState = false)
+        }
+    }
+
     init {
+        authenticatorRepository
+            ?.entries
+            ?.map { linkedSecondFactorCipherIds(it.entries) }
+            ?.distinctUntilChanged()
+            ?.onEach(::applySecondFactorIds)
+            ?.launchIn(viewModelScope)
+
         settingsRepository
             .getPullToRefreshEnabledFlow()
             .map { VaultItemListingsAction.Internal.PullToRefreshEnableReceive(it) }
@@ -2877,6 +2898,7 @@ class VaultItemListingViewModel @AssistedInject constructor(
                             totpData = state.totpData,
                             isPremiumUser = state.isPremium,
                             restrictItemTypesPolicyOrgIds = state.restrictItemTypesPolicyOrgIds,
+                            linkedCipherIds = linkedCipherIds,
                         )
                     }
 

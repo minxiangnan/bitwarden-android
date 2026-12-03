@@ -1,10 +1,12 @@
 package com.x8bit.bitwarden.ui.vault.feature.util
 
 import com.bitwarden.ui.platform.components.icon.model.IconData
+import com.bitwarden.ui.platform.components.icon.model.IconTone
 import com.bitwarden.vault.CipherListView
 import com.bitwarden.vault.CipherListViewType
 import com.bitwarden.vault.CipherView
 import com.bitwarden.vault.CopyableCipherFields
+import com.x8bit.bitwarden.data.authenticator.link.hasSecondFactor
 import com.x8bit.bitwarden.data.autofill.util.login
 import com.x8bit.bitwarden.data.platform.util.isActive
 import com.x8bit.bitwarden.ui.vault.feature.itemlisting.model.ListingItemOverflowAction
@@ -150,18 +152,26 @@ fun CipherListView.toOverflowActions(
 /**
  * Checks if the list is empty and if not returns an icon in a list.
  */
-fun CipherListView.toLabelIcons(): ImmutableList<IconData> {
+fun CipherListView.toLabelIcons(
+    linkedCipherIds: Set<String> = emptySet(),
+): ImmutableList<IconData> {
     return listOfNotNull(
         VaultTrailingIcon.COLLECTION.takeIf {
             this.collectionIds.isNotEmpty() || this.organizationId?.isNotEmpty() == true
         },
         VaultTrailingIcon.ATTACHMENT.takeIf { this.attachments > 0U },
+        VaultTrailingIcon.SECOND_FACTOR.takeIf { hasSecondFactor(linkedCipherIds) },
     )
         .map {
             IconData.Local(
                 iconRes = it.iconRes,
                 contentDescription = it.contentDescription,
                 testTag = it.testTag,
+                tone = if (it == VaultTrailingIcon.SECOND_FACTOR) {
+                    IconTone.ACCENT
+                } else {
+                    IconTone.MUTED
+                },
             )
         }
         .toImmutableList()

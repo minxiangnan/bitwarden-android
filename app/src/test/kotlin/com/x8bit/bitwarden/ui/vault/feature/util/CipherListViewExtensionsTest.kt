@@ -1,6 +1,7 @@
 package com.x8bit.bitwarden.ui.vault.feature.util
 
 import com.bitwarden.ui.platform.components.icon.model.IconData
+import com.bitwarden.ui.platform.components.icon.model.IconTone
 import com.bitwarden.vault.BankAccountListView
 import com.bitwarden.vault.CipherListViewType
 import com.bitwarden.vault.CipherType
@@ -820,13 +821,10 @@ class CipherListViewExtensionsTest {
             attachments = 0U,
         )
 
-        val expected = listOf(VaultTrailingIcon.COLLECTION).map {
-            IconData.Local(
-                iconRes = it.iconRes,
-                contentDescription = it.contentDescription,
-                testTag = it.testTag,
-            )
-        }
+        val expected = listOf(
+            VaultTrailingIcon.COLLECTION,
+            VaultTrailingIcon.SECOND_FACTOR,
+        ).toIconData()
 
         val result = cipher.toLabelIcons()
 
@@ -841,13 +839,10 @@ class CipherListViewExtensionsTest {
             attachments = 0U,
         )
 
-        val expected = listOf(VaultTrailingIcon.COLLECTION).map {
-            IconData.Local(
-                iconRes = it.iconRes,
-                contentDescription = it.contentDescription,
-                testTag = it.testTag,
-            )
-        }
+        val expected = listOf(
+            VaultTrailingIcon.COLLECTION,
+            VaultTrailingIcon.SECOND_FACTOR,
+        ).toIconData()
 
         val result = cipher.toLabelIcons()
 
@@ -862,13 +857,10 @@ class CipherListViewExtensionsTest {
             organizationId = null,
         )
 
-        val expected = listOf(VaultTrailingIcon.ATTACHMENT).map {
-            IconData.Local(
-                iconRes = it.iconRes,
-                contentDescription = it.contentDescription,
-                testTag = it.testTag,
-            )
-        }
+        val expected = listOf(
+            VaultTrailingIcon.ATTACHMENT,
+            VaultTrailingIcon.SECOND_FACTOR,
+        ).toIconData()
 
         val result = cipher.toLabelIcons()
 
@@ -882,13 +874,8 @@ class CipherListViewExtensionsTest {
         val expected = listOf(
             VaultTrailingIcon.COLLECTION,
             VaultTrailingIcon.ATTACHMENT,
-        ).map {
-            IconData.Local(
-                iconRes = it.iconRes,
-                contentDescription = it.contentDescription,
-                testTag = it.testTag,
-            )
-        }
+            VaultTrailingIcon.SECOND_FACTOR,
+        ).toIconData()
 
         val result = cipher.toLabelIcons()
 
@@ -902,6 +889,9 @@ class CipherListViewExtensionsTest {
             collectionIds = listOf(),
             organizationId = null,
             attachments = 0U,
+            type = CipherListViewType.Login(
+                createMockLoginListView(number = 1, totp = null),
+            ),
         )
 
         val expected = listOf<IconData>()
@@ -911,6 +901,20 @@ class CipherListViewExtensionsTest {
         assertEquals(expected, result)
     }
 }
+
+private fun List<VaultTrailingIcon>.toIconData(): List<IconData> =
+    map { icon ->
+        IconData.Local(
+            iconRes = icon.iconRes,
+            contentDescription = icon.contentDescription,
+            testTag = icon.testTag,
+            tone = if (icon == VaultTrailingIcon.SECOND_FACTOR) {
+                IconTone.ACCENT
+            } else {
+                IconTone.MUTED
+            },
+        )
+    }
 
 private const val id = "mockId-1"
 private const val username = "Bitwarden"

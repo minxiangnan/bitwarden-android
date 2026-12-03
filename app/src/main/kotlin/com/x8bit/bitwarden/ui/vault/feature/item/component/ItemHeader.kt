@@ -72,6 +72,7 @@ fun LazyListScope.itemHeader(
     applyIconBackground: Boolean,
     iconTestTag: String? = null,
     textFieldTestTag: String? = null,
+    showSecondFactor: Boolean = false,
     onExpandClick: () -> Unit,
 ) {
     val organizationLocation = relatedLocations
@@ -109,6 +110,19 @@ fun LazyListScope.itemHeader(
                 readOnly = true,
                 singleLine = false,
                 actions = {
+                    if (showSecondFactor) {
+                        Icon(
+                            painter = painterResource(id = BitwardenDrawable.ic_shield),
+                            contentDescription = stringResource(
+                                id = BitwardenString.zh_second_factor,
+                            ),
+                            tint = BitwardenTheme.colorScheme.icon.secondary,
+                            modifier = Modifier
+                                .padding(start = 12.dp)
+                                .size(16.dp)
+                                .testTag(tag = "SecondFactorIcon"),
+                        )
+                    }
                     Icon(
                         painter = painterResource(
                             id = if (isFavorite) {

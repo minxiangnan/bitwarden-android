@@ -25,6 +25,8 @@ import com.bitwarden.vault.CipherView
 import com.bitwarden.vault.LoginUriView
 import com.x8bit.bitwarden.data.auth.repository.AuthRepository
 import com.x8bit.bitwarden.data.auth.repository.model.ValidatePasswordResult
+import com.x8bit.bitwarden.data.authenticator.link.linkedSecondFactorCipherIds
+import com.x8bit.bitwarden.data.authenticator.repository.AuthenticatorRepository
 import com.x8bit.bitwarden.data.autofill.accessibility.manager.AccessibilitySelectionManager
 import com.x8bit.bitwarden.data.autofill.manager.AutofillSelectionManager
 import com.x8bit.bitwarden.data.autofill.model.AutofillSelectionData
@@ -79,6 +81,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -111,6 +114,7 @@ class SearchViewModel @AssistedInject constructor(
     private val settingsRepo: SettingsRepository,
     snackbarRelayManager: SnackbarRelayManager<SnackbarRelay>,
     specialCircumstanceManager: SpecialCircumstanceManager,
+    authenticatorRepository: AuthenticatorRepository? = null,
 ) : BaseViewModel<SearchState, SearchEvent, SearchAction>(
     // We load the state from the savedStateHandle for testing purposes.
     initialState = savedStateHandle[KEY_STATE]
@@ -160,7 +164,22 @@ class SearchViewModel @AssistedInject constructor(
         fun create(route: VaultUnlockedGraph.SearchRoute): SearchViewModel
     }
 
+    private var linkedCipherIds: Set<String> = emptySet()
+
+    private fun applySecondFactorIds(ids: Set<String>) {
+        if (ids == linkedCipherIds) return
+        linkedCipherIds = ids
+        recalculateViewState()
+    }
+
     init {
+        authenticatorRepository
+            ?.entries
+            ?.map { linkedSecondFactorCipherIds(it.entries) }
+            ?.distinctUntilChanged()
+            ?.onEach(::applySecondFactorIds)
+            ?.launchIn(viewModelScope)
+
         settingsRepo
             .isIconLoadingDisabledFlow
             .map { SearchAction.Internal.IconLoadingSettingReceive(it) }
@@ -1221,6 +1240,7 @@ class SearchViewModel @AssistedInject constructor(
                                 isIconLoadingDisabled = state.isIconLoadingDisabled,
                                 isAutofill = state.isAutofill,
                                 isPremiumUser = state.isPremium,
+                                linkedCipherIds = linkedCipherIds,
                             )
                     }
 

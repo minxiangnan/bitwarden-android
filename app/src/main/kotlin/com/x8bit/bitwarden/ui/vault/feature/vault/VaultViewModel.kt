@@ -33,6 +33,8 @@ import com.x8bit.bitwarden.data.auth.repository.model.SwitchAccountResult
 import com.x8bit.bitwarden.data.auth.repository.model.UpdateKdfMinimumsResult
 import com.x8bit.bitwarden.data.auth.repository.model.UserState
 import com.x8bit.bitwarden.data.auth.repository.model.ValidatePasswordResult
+import com.x8bit.bitwarden.data.authenticator.link.linkedSecondFactorCipherIds
+import com.x8bit.bitwarden.data.authenticator.repository.AuthenticatorRepository
 import com.x8bit.bitwarden.data.autofill.manager.browser.BrowserAutofillDialogManager
 import com.x8bit.bitwarden.data.billing.manager.PremiumStateManager
 import com.x8bit.bitwarden.data.billing.manager.UPGRADED_TO_PREMIUM_LEARN_MORE_URL
@@ -95,6 +97,7 @@ import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -136,6 +139,7 @@ class VaultViewModel @Inject constructor(
     buildInfoManager: BuildInfoManager,
     featureFlagManager: FeatureFlagManager,
     snackbarRelayManager: SnackbarRelayManager<SnackbarRelay>,
+    authenticatorRepository: AuthenticatorRepository? = null,
 ) : BaseViewModel<VaultState, VaultEvent, VaultAction>(
     initialState = run {
         val userState = authRepository.userStateFlow.value
@@ -199,6 +203,8 @@ class VaultViewModel @Inject constructor(
 
     private var cachedVaultData: VaultData? = null
 
+    private var linkedCipherIds: Set<String> = emptySet()
+
     private fun VaultData.viewStateFor(
         filterStorage: String,
         validTotpIds: Set<String>,
@@ -213,6 +219,7 @@ class VaultViewModel @Inject constructor(
             restrictItemTypesPolicyOrgIds = state.restrictItemTypesPolicyOrgIds,
             validTotpIds = validTotpIds,
             isNewItemTypesEnabled = state.isNewItemTypesEnabled,
+            linkedCipherIds = linkedCipherIds,
         )
         val content = base as? VaultState.ViewState.Content ?: return base
         val effective = effectiveVaultTypeFilter(
@@ -230,10 +237,31 @@ class VaultViewModel @Inject constructor(
             validTotpIds = validTotpIds,
             isNewItemTypesEnabled = state.isNewItemTypesEnabled,
             typeFilter = effective,
+            linkedCipherIds = linkedCipherIds,
         )
     }
 
+    private fun applySecondFactorIds(ids: Set<String>) {
+        if (ids == linkedCipherIds) return
+        linkedCipherIds = ids
+        val data = cachedVaultData ?: return
+        mutableStateFlow.update {
+            it.copy(
+                viewState = data.viewStateFor(
+                    filterStorage = it.vaultTypeFilter,
+                    validTotpIds = it.validTotpIds,
+                ),
+            )
+        }
+    }
+
     init {
+        authenticatorRepository
+            ?.entries
+            ?.map { linkedSecondFactorCipherIds(it.entries) }
+            ?.distinctUntilChanged()
+            ?.onEach(::applySecondFactorIds)
+            ?.launchIn(viewModelScope)
         // Force a sync if a KDF update is detected as necessary to ensure we have the latest KDF
         // settings from the server. This handles the case where the user updated their KDF
         // settings on another device. Otherwise, attempt a sync based on the normal criteria.

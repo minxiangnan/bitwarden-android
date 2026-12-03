@@ -2,6 +2,7 @@ package com.x8bit.bitwarden.ui.vault.feature.itemlisting.util
 
 import com.bitwarden.send.SendType
 import com.bitwarden.ui.platform.components.icon.model.IconData
+import com.bitwarden.ui.platform.components.icon.model.IconTone
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.asText
@@ -51,6 +52,12 @@ fun createMockDisplayItemForCipher(
                         iconRes = BitwardenDrawable.ic_paperclip,
                         contentDescription = BitwardenString.attachments.asText(),
                         testTag = "CipherWithAttachmentsIcon",
+                    ),
+                    IconData.Local(
+                        iconRes = BitwardenDrawable.ic_shield,
+                        contentDescription = BitwardenString.zh_second_factor.asText(),
+                        testTag = "SecondFactorIcon",
+                        tone = IconTone.ACCENT,
                     ),
                 ),
                 overflowOptions = listOf(
