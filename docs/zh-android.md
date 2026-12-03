@@ -304,6 +304,18 @@ MCP 会话接口是 `/api/mcp/status`、`/api/mcp/token`、`/api/mcp/token/enc`�
 | `com.minxiangnan.bitwarden.zh-x86.apk` | 46,216,671 | `268ed21a79597977676e96554b298380a21d824480b2bf2679a8a55a161dc672` |
 | `com.minxiangnan.bitwarden.zh.apk`（universal） | 86,118,543 | `bcc9301c84cb3ad2bc84b4756953d06c0ebc0297d860fb6a2fdfce3d2a5821a9` |
 
+1.1.18 在密码库列表和搜索结果里，给已经开启二次认证的登录加上赤陶色盾牌。登录上存了 TOTP 密钥，或者验证器里有关联到这条登录的条目，就会出现；不按用户名猜测。详情页标题、收藏星前面也有同一枚盾牌，读屏是「已开启二次认证」。标记在整理列表时算好。其他类型没有这个标记。不会自动锁定，同步仍是实时的。版本号是 1.1.18（versionCode 31）。签名仍是 1.0.1 起的那把发布密钥。模拟器上核对了列表、搜索和详情。记录在 `docs/dogfood/1.1.18.md`。
+
+1.1.18：
+
+| APK | 大小 | SHA-256 |
+| --- | --- | --- |
+| `com.minxiangnan.bitwarden.zh-arm64-v8a.apk` | 44,160,473 | `58a822c114d409282f1b8f1a8c9f0ed4d2849fc19f0990c72e7c1aa43aaf3931` |
+| `com.minxiangnan.bitwarden.zh-armeabi-v7a.apk` | 41,639,743 | `771917b4b714e01ba7aeba5df39e138bfef037c6427cffee8ca88678df6ac641` |
+| `com.minxiangnan.bitwarden.zh-x86_64.apk` | 44,333,284 | `b85a39f0162bbb72b7915daccfee5468a6ed476260a9d2e454c2884bff86db05` |
+| `com.minxiangnan.bitwarden.zh-x86.apk` | 44,752,591 | `0ef2dfefb89b41eccc044d3e295f89284488f882231471853a9f37cacafde2aa` |
+| `com.minxiangnan.bitwarden.zh.apk`（universal） | 78,896,027 | `496b5a4338876520c321da2e1ee7302622a336baf1c7bdc31067cc5eafd293ed` |
+
 1.1.17 能在省略 `MasterPasswordUnlock` 的 Vaultwarden 上解锁，同步时不再因为密码 `data` 是对象而把整库丢掉。验证器接口返回 404 时不再崩溃，并说明这台服务器还没有验证器同步；登录上解除关联时，即使单独建验证器记录失败，也会拿掉登录上的验证码并给出说明。添加菜单里有 SSH 密钥，银行账户、驾驶证、护照在服务器没下发新类型开关时也会出现。不会自动锁定，同步仍是实时的。版本号是 1.1.17（versionCode 30）。签名仍是 1.0.1 起的那把发布密钥。模拟器上对带 `/api/authenticator` 的自建 Vaultwarden 跑完了登录、芯片、九类条目的新建改名删除恢复、验证器同步分组和解关联、生成器、设置、自动填充的填入和保存、第二台客户端同步。记录在 `docs/dogfood/1.1.17.md`。
 
 1.1.17：

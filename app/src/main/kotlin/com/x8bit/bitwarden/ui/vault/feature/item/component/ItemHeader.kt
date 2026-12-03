@@ -113,7 +113,9 @@ fun LazyListScope.itemHeader(
                     if (showSecondFactor) {
                         Icon(
                             painter = painterResource(id = BitwardenDrawable.ic_shield),
-                            contentDescription = stringResource(id = BitwardenString.zh_second_factor),
+                            contentDescription = stringResource(
+                                id = BitwardenString.zh_second_factor,
+                            ),
                             tint = BitwardenTheme.colorScheme.icon.secondary,
                             modifier = Modifier
                                 .padding(start = 12.dp)

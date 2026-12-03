@@ -6,6 +6,7 @@ import com.bitwarden.vault.CipherType
 import com.bitwarden.vault.CipherView
 import com.x8bit.bitwarden.data.authenticator.group.isGroupCatalog
 import com.x8bit.bitwarden.data.authenticator.model.AuthenticatorEntryView
+import com.x8bit.bitwarden.data.autofill.util.login
 
 /**
  * Cipher ids that have a standalone authenticator row linked to them.
@@ -14,15 +15,15 @@ import com.x8bit.bitwarden.data.authenticator.model.AuthenticatorEntryView
  * That check stays on the cipher so the list does not scan authenticator rows per item.
  * Catalog rows, deleted rows, and projected login rows are not links.
  */
-fun linkedSecondFactorCipherIds(entries: List<AuthenticatorEntryView>): Set<String> {
-    val ids = HashSet<String>()
-    for (row in entries) {
-        if (row.deletedAt != null || row.undecryptable || isGroupCatalog(row)) continue
-        if (projectedCipherId(row.id) != null) continue
-        val link = row.extras.loginLink() ?: continue
-        if (link.isNotBlank()) ids.add(link)
+fun linkedSecondFactorCipherIds(entries: List<AuthenticatorEntryView>): Set<String> =
+    entries.mapNotNullTo(HashSet()) { row ->
+        row.extras.loginLink()?.takeIf { row.isSecondFactorLink() }
     }
-    return ids
+
+private fun AuthenticatorEntryView.isSecondFactorLink(): Boolean {
+    if (deletedAt != null || undecryptable || isGroupCatalog(this)) return false
+    if (projectedCipherId(id) != null) return false
+    return !extras.loginLink().isNullOrBlank()
 }
 
 /**

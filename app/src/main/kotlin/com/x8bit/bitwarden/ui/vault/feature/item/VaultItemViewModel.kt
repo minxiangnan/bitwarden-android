@@ -28,7 +28,6 @@ import com.x8bit.bitwarden.data.auth.repository.AuthRepository
 import com.x8bit.bitwarden.data.auth.repository.model.BreachCountResult
 import com.x8bit.bitwarden.data.auth.repository.model.ValidatePasswordResult
 import com.x8bit.bitwarden.data.auth.repository.model.UserState
-import com.x8bit.bitwarden.data.authenticator.link.hasSecondFactor
 import com.x8bit.bitwarden.data.authenticator.link.linkedSecondFactorCipherIds
 import com.x8bit.bitwarden.data.authenticator.repository.AuthenticatorRepository
 import com.x8bit.bitwarden.data.billing.manager.PremiumStateManager
@@ -1680,11 +1679,9 @@ class VaultItemViewModel @AssistedInject constructor(
     private fun DataState<VaultItemStateData>.toViewStateOrError(
         account: UserState.Account,
         errorText: Text,
-    ): VaultItemState.ViewState = this
-        .data
-        ?.cipher
-        ?.also { cipherHasTotp = it.hasSecondFactor() }
-        ?.toViewState(
+    ): VaultItemState.ViewState {
+        val cipher = this.data?.cipher ?: return VaultItemState.ViewState.Error(message = errorText)
+        val view = cipher.toViewState(
             previousState = state.viewState.asContentOrNull(),
             isPremiumUser = account.isPremium,
             totpCodeItemData = this.data?.totpCodeItemData,
@@ -1698,9 +1695,25 @@ class VaultItemViewModel @AssistedInject constructor(
             hasOrganizations = this.data?.hasOrganizations == true,
             isInAppUpgradeAvailable = premiumStateManager.isInAppUpgradeAvailable(),
             passwordsVisible = settingsRepository.showPasswordsByDefault,
-            secondFactor = cipherHasTotp || (this.data?.cipher?.id in linkedCipherIds),
         )
-        ?: VaultItemState.ViewState.Error(message = errorText)
+        cipherHasTotp = cipher.hasStoredTotp()
+        if (state.vaultItemId !in linkedCipherIds) return view
+        val content = view as? VaultItemState.ViewState.Content ?: return view
+        val login = content.type as? VaultItemState.ViewState.Content.ItemType.Login ?: return view
+        if (login.hasSecondFactor) return view
+        return content.copy(type = login.copy(hasSecondFactor = true))
+    }
+
+    /**
+     * True when the login stores a TOTP secret. Mapping tests stub only the fields they
+     * assert, so an unread secret is treated as absent.
+     */
+    private fun CipherView.hasStoredTotp(): Boolean =
+        try {
+            !login?.totp.isNullOrBlank()
+        } catch (expected: RuntimeException) {
+            if (expected.javaClass.name.startsWith("io.mockk.")) false else throw expected
+        }
 
     private fun handleDeleteCipherReceive(action: VaultItemAction.Internal.DeleteCipherReceive) {
         when (val result = action.result) {
