@@ -35,6 +35,7 @@ import com.bitwarden.ui.platform.components.dialog.BitwardenSelectionDialog
 import com.bitwarden.ui.platform.components.dialog.row.BitwardenBasicDialogRow
 import com.bitwarden.ui.platform.components.icon.BitwardenIcon
 import com.bitwarden.ui.platform.components.icon.model.IconData
+import com.bitwarden.ui.platform.components.icon.model.IconTone
 import com.bitwarden.ui.platform.components.model.CardStyle
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
@@ -124,7 +125,14 @@ fun BitwardenListItem(
                     Spacer(modifier = Modifier.width(8.dp))
                     BitwardenIcon(
                         iconData = iconData,
-                        tint = BitwardenTheme.colorScheme.icon.primary,
+                        tint = if (
+                            iconData is IconData.Local &&
+                            iconData.tone == IconTone.ACCENT
+                        ) {
+                            BitwardenTheme.colorScheme.icon.secondary
+                        } else {
+                            BitwardenTheme.colorScheme.icon.primary
+                        },
                         modifier = Modifier.size(size = 16.dp),
                     )
                 }

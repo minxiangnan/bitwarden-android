@@ -24,4 +24,9 @@ enum class VaultTrailingIcon(
         contentDescription = BitwardenString.attachments.asText(),
         testTag = "CipherWithAttachmentsIcon",
     ),
+    SECOND_FACTOR(
+        iconRes = BitwardenDrawable.ic_shield,
+        contentDescription = BitwardenString.zh_second_factor.asText(),
+        testTag = "SecondFactorIcon",
+    ),
 }

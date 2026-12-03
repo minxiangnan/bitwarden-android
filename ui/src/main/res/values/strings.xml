@@ -1548,4 +1548,5 @@ Do you want to switch to this account?</string>
     <string name="zh_authenticator_advanced">更多选项</string>
     <string name="zh_authenticator_digits">位数</string>
     <string name="zh_authenticator_period">刷新间隔（秒）</string>
+    <string name="zh_second_factor">已开启二次认证</string>
 </resources>

@@ -28,6 +28,9 @@ import com.x8bit.bitwarden.data.auth.repository.AuthRepository
 import com.x8bit.bitwarden.data.auth.repository.model.BreachCountResult
 import com.x8bit.bitwarden.data.auth.repository.model.ValidatePasswordResult
 import com.x8bit.bitwarden.data.auth.repository.model.UserState
+import com.x8bit.bitwarden.data.authenticator.link.hasSecondFactor
+import com.x8bit.bitwarden.data.authenticator.link.linkedSecondFactorCipherIds
+import com.x8bit.bitwarden.data.authenticator.repository.AuthenticatorRepository
 import com.x8bit.bitwarden.data.billing.manager.PremiumStateManager
 import com.x8bit.bitwarden.data.platform.manager.clipboard.BitwardenClipboardManager
 import com.x8bit.bitwarden.data.platform.manager.event.OrganizationEventManager
@@ -62,6 +65,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -103,6 +107,7 @@ class VaultItemViewModel @AssistedInject constructor(
     private val settingsRepository: SettingsRepository,
     private val snackbarRelayManager: SnackbarRelayManager<SnackbarRelay>,
     private val premiumStateManager: PremiumStateManager,
+    authenticatorRepository: AuthenticatorRepository? = null,
 ) : BaseViewModel<VaultItemState, VaultItemEvent, VaultItemAction>(
     // We load the state from the savedStateHandle for testing purposes.
     initialState = savedStateHandle[KEY_STATE] ?: VaultItemState(
@@ -151,8 +156,38 @@ class VaultItemViewModel @AssistedInject constructor(
             savedStateHandle[KEY_HAS_SHOWN_CREATED_SNACKBAR] = value
         }
 
+    private var linkedCipherIds: Set<String> = emptySet()
+
+    private var cipherHasTotp: Boolean = false
+
+    private fun applySecondFactorIds(ids: Set<String>) {
+        if (ids == linkedCipherIds) return
+        linkedCipherIds = ids
+        mutableStateFlow.update { current ->
+            val content = current.viewState as? VaultItemState.ViewState.Content
+                ?: return@update current
+            val login = content.type as? VaultItemState.ViewState.Content.ItemType.Login
+                ?: return@update current
+            val marked = cipherHasTotp || route.vaultItemId in ids
+            if (login.hasSecondFactor == marked) {
+                current
+            } else {
+                current.copy(
+                    viewState = content.copy(type = login.copy(hasSecondFactor = marked)),
+                )
+            }
+        }
+    }
+
     //region Initialization and Overrides
     init {
+        authenticatorRepository
+            ?.entries
+            ?.map { linkedSecondFactorCipherIds(it.entries) }
+            ?.distinctUntilChanged()
+            ?.onEach(::applySecondFactorIds)
+            ?.launchIn(viewModelScope)
+
         organizationEventManager.trackEvent(
             event = OrganizationEvent.CipherClientViewed(cipherId = state.vaultItemId),
         )
@@ -1648,6 +1683,7 @@ class VaultItemViewModel @AssistedInject constructor(
     ): VaultItemState.ViewState = this
         .data
         ?.cipher
+        ?.also { cipherHasTotp = it.hasSecondFactor() }
         ?.toViewState(
             previousState = state.viewState.asContentOrNull(),
             isPremiumUser = account.isPremium,
@@ -1662,6 +1698,7 @@ class VaultItemViewModel @AssistedInject constructor(
             hasOrganizations = this.data?.hasOrganizations == true,
             isInAppUpgradeAvailable = premiumStateManager.isInAppUpgradeAvailable(),
             passwordsVisible = settingsRepository.showPasswordsByDefault,
+            secondFactor = cipherHasTotp || (this.data?.cipher?.id in linkedCipherIds),
         )
         ?: VaultItemState.ViewState.Error(message = errorText)
 
@@ -2244,6 +2281,7 @@ data class VaultItemState(
                     val isPremiumUser: Boolean,
                     val canViewTotpCode: Boolean,
                     val fido2CredentialCreationDateText: Text?,
+                    val hasSecondFactor: Boolean = false,
                 ) : ItemType() {
 
                     /**

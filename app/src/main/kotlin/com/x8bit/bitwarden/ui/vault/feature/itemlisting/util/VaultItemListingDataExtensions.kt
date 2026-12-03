@@ -140,6 +140,7 @@ fun VaultData.toViewState(
     totpData: TotpData?,
     isPremiumUser: Boolean,
     restrictItemTypesPolicyOrgIds: List<String>,
+    linkedCipherIds: Set<String> = emptySet(),
 ): VaultItemListingState.ViewState {
     val filteredCipherViewList = decryptCipherListResult
         .successes
@@ -194,7 +195,7 @@ fun VaultData.toViewState(
     ) {
         VaultItemListingState.ViewState.Content(
             displayItemList = filteredFailuresCipherViewList
-                .toDisplayItemListDecryptionError()
+                .toDisplayItemListDecryptionError(linkedCipherIds = linkedCipherIds)
                 .plus(
                     filteredCipherViewList.toDisplayItemList(
                         baseIconUrl = baseIconUrl,
@@ -203,6 +204,7 @@ fun VaultData.toViewState(
                         isAutofill = autofillSelectionData != null,
                         isFido2Creation = createCredentialRequestData != null,
                         isPremiumUser = isPremiumUser,
+                        linkedCipherIds = linkedCipherIds,
                     ),
                 ),
             displayFolderList = folderList.map { folderView ->
@@ -482,6 +484,7 @@ private fun List<CipherListView>.toDisplayItemList(
     isAutofill: Boolean,
     isFido2Creation: Boolean,
     isPremiumUser: Boolean,
+    linkedCipherIds: Set<String> = emptySet(),
 ): List<VaultItemListingState.DisplayItem> =
     this.map {
         it.toDisplayItem(
@@ -491,6 +494,7 @@ private fun List<CipherListView>.toDisplayItemList(
             isAutofill = isAutofill,
             isFido2Creation = isFido2Creation,
             isPremiumUser = isPremiumUser,
+            linkedCipherIds = linkedCipherIds,
         )
     }
 
@@ -513,6 +517,7 @@ private fun CipherListView.toDisplayItem(
     isAutofill: Boolean,
     isFido2Creation: Boolean,
     isPremiumUser: Boolean,
+    linkedCipherIds: Set<String> = emptySet(),
 ): VaultItemListingState.DisplayItem =
     VaultItemListingState.DisplayItem(
         id = id.orEmpty(),
@@ -534,7 +539,7 @@ private fun CipherListView.toDisplayItem(
                 this.isActiveWithFido2Credentials,
         ),
         iconTestTag = this.toIconTestTag(),
-        extraIconList = this.toLabelIcons(),
+        extraIconList = this.toLabelIcons(linkedCipherIds),
         overflowOptions = this.toOverflowActions(
             hasMasterPassword = hasMasterPassword,
             isPremiumUser = isPremiumUser,
@@ -553,10 +558,14 @@ private fun CipherListView.toDisplayItem(
     )
 
 @Suppress("MaxLineLength")
-private fun List<CipherListView>.toDisplayItemListDecryptionError(): List<VaultItemListingState.DisplayItem> =
-    this.map { it.toDisplayItemDecryptionError() }
+private fun List<CipherListView>.toDisplayItemListDecryptionError(
+    linkedCipherIds: Set<String> = emptySet(),
+): List<VaultItemListingState.DisplayItem> =
+    this.map { it.toDisplayItemDecryptionError(linkedCipherIds) }
 
-private fun CipherListView.toDisplayItemDecryptionError(): VaultItemListingState.DisplayItem =
+private fun CipherListView.toDisplayItemDecryptionError(
+    linkedCipherIds: Set<String> = emptySet(),
+): VaultItemListingState.DisplayItem =
     VaultItemListingState.DisplayItem(
         id = id.orEmpty(),
         title = BitwardenString.error_cannot_decrypt.asText(),
@@ -567,7 +576,7 @@ private fun CipherListView.toDisplayItemDecryptionError(): VaultItemListingState
         subtitleTestTag = "",
         iconData = IconData.Local(iconRes = BitwardenDrawable.ic_globe),
         iconTestTag = this.toIconTestTag(),
-        extraIconList = this.toLabelIcons(),
+        extraIconList = this.toLabelIcons(linkedCipherIds),
         overflowOptions = emptyList(),
         optionsTestTag = "CipherOptionsButton",
         isAutofill = false,

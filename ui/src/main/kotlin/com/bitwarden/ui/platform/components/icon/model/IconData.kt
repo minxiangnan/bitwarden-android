@@ -6,6 +6,14 @@ import com.bitwarden.ui.util.Text
 import kotlinx.parcelize.Parcelize
 
 /**
+ * How a local icon is tinted. [ACCENT] is the terracotta mark, [MUTED] is the usual icon.
+ */
+enum class IconTone {
+    MUTED,
+    ACCENT,
+}
+
+/**
  * A class to denote the type of icon being passed.
  */
 @Parcelize
@@ -31,6 +39,7 @@ sealed class IconData : Parcelable {
         @field:DrawableRes val iconRes: Int,
         override val contentDescription: Text? = null,
         override val testTag: String? = null,
+        val tone: IconTone = IconTone.MUTED,
     ) : IconData()
 
     /**

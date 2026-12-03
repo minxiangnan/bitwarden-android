@@ -59,6 +59,7 @@ fun CipherView.toViewState(
     hasOrganizations: Boolean,
     isInAppUpgradeAvailable: Boolean,
     passwordsVisible: Boolean = false,
+    secondFactor: Boolean = false,
 ): VaultItemState.ViewState =
     VaultItemState.ViewState.Content(
         common = VaultItemState.ViewState.Content.Common(
@@ -171,6 +172,7 @@ fun CipherView.toViewState(
                     isPremiumUser = isPremiumUser,
                     canViewTotpCode = isPremiumUser || this.organizationUseTotp,
                     totpCodeItemData = totpCodeItemData,
+                    hasSecondFactor = secondFactor || !loginValues.totp.isNullOrBlank(),
                     fido2CredentialCreationDateText = loginValues
                         .fido2Credentials
                         ?.firstOrNull()
