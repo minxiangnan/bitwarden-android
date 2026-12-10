@@ -1,7 +1,10 @@
 # Bitwarden Android
 
+这个 fork 的交接说明在 [HANDOFF.md](HANDOFF.md)。下面仍是上游仓库原来的安装和依赖说明。
+
 ## Contents
 
+- [交接](HANDOFF.md)
 - [Compatibility](#compatibility)
 - [Setup](#setup)
 - [Dependencies](#dependencies)
